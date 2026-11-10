@@ -43,6 +43,7 @@ import {
 } from "../components/common/Icons";
 import { openVisit, touchVisit } from "../utils/lastVisit";
 import { timeAgo } from "../utils/timeAgo";
+import { topLanguage } from "../utils/topLanguage";
 import {
   BoardZoomContext,
   ZOOM_MAX,
@@ -282,6 +283,8 @@ const Dashboard = () => {
   };
 
   const debt = calculateDebtScore();
+  const topLang = useMemo(() => topLanguage(tasks), [tasks]);
+
   const [streak, setStreak] = useState(calculateStreak);
   const [showBurndown, setShowBurndown] = useState(false);
   const [standupCopied, setStandupCopied] = useState(false);
@@ -1578,6 +1581,15 @@ ${stuck
               {streak} day streak
             </span>
           )}
+          {topLang && (
+            <span
+              title={`${topLang.count} of ${topLang.total} ${topLang.total === 1 ? "snippet is" : "snippets are"} ${topLang.language}`}
+              className="text-xs font-mono-code text-zinc-400 hidden 2xl:inline"
+            >
+              mostly {topLang.language}
+            </span>
+          )}
+
           {debt.count > 0 && (
             <span
               title={`Tech Debt Level: ${debt.level} (${debt.count} active)`}
