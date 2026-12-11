@@ -95,11 +95,17 @@ const Login = () => {
         navigate("/", { replace: true });
       }
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          err.response?.data?.error ||
-          "Authentication failed. Please verify credentials."
-      );
+      if (!err.response || err.response.status >= 502) {
+        setError(
+          "Cannot reach the backend server. Start it with `npm run dev` or click Instant Demo Access."
+        );
+      } else {
+        setError(
+          err.response?.data?.message ||
+            err.response?.data?.error ||
+            "Authentication failed. Please verify credentials."
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -108,6 +114,7 @@ const Login = () => {
   const handleDemoLogin = () => {
     const demoUser = {
       _id: "demo-user-1",
+      id: "demo-user-1",
       name: "Alex Rivera",
       email: "alex@devboard.internal",
       token: "mock-token",
@@ -343,6 +350,13 @@ const Login = () => {
               </div>
             )}
 
+            {success && (
+              <div className="mb-4 px-3.5 py-2 text-xs rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-start gap-2">
+                <CheckIcon className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                <span>{success}</span>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
               {isRegister && (
                 <div>
@@ -461,6 +475,13 @@ const Login = () => {
               <div className="mb-4 px-3.5 py-2 text-xs rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-start gap-2">
                 <XIcon className="w-3.5 h-3.5 text-red-500 shrink-0 mt-0.5" />
                 <span>{error}</span>
+              </div>
+            )}
+
+            {success && (
+              <div className="mb-4 px-3.5 py-2 text-xs rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-start gap-2">
+                <CheckIcon className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                <span>{success}</span>
               </div>
             )}
 
