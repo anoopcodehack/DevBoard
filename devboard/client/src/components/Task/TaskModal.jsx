@@ -627,21 +627,26 @@ ${task.snippets
     return () => window.removeEventListener("popstate", handlePop);
   }, [isDirty, onClose]);
 
-  const buildPayload = () => ({
-    ...form,
-    tags: form.tags
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean),
-    githubIssueNumber: form.githubIssueNumber
-      ? Number(form.githubIssueNumber)
-      : undefined,
-    ...(snippetCode
-      ? { snippets: [{ language: snippetLang, code: snippetCode }] }
-      : {}),
-    assignee: form.assignee || undefined,
-    blockedBy: Array.isArray(form.blockedBy) ? form.blockedBy : [],
-  });
+  const buildPayload = () => {
+    const existingSnippets = mode === "edit" ? task?.snippets || [] : [];
+    const nextSnippets = snippetCode.trim()
+      ? [...existingSnippets, { language: snippetLang, code: snippetCode }]
+      : existingSnippets;
+
+    return {
+      ...form,
+      tags: form.tags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean),
+      githubIssueNumber: form.githubIssueNumber
+        ? Number(form.githubIssueNumber)
+        : undefined,
+      ...(nextSnippets.length > 0 ? { snippets: nextSnippets } : {}),
+      assignee: form.assignee || undefined,
+      blockedBy: Array.isArray(form.blockedBy) ? form.blockedBy : [],
+    };
+  };
 
   const handleSave = async () => {
     if (!form.title.trim()) return;
@@ -729,14 +734,20 @@ ${task.snippets
     setTimeout(() => setSaved(false), 2000);
   };
   const handleReact = async (emoji) => {
-    if (!task) {
-      toast.error("No task to react to");
+    if (!task?._id || !updateTask) {
+      toast.info("Save the task first to add reactions");
       return;
     }
     try {
-      // TODO: sending a request to the server to update the reactions
-      // Example: await updateTask(task._id, { emoji });
-      console.log("React to", emoji);
+      const current = Array.isArray(task.reactions) ? [...task.reactions] : [];
+      const existingIdx = current.findIndex((r) => r.emoji === emoji);
+      const updated =
+        existingIdx >= 0
+          ? current.map((r, i) =>
+              i === existingIdx ? { ...r, count: (r.count || 1) + 1 } : r,
+            )
+          : [...current, { emoji, count: 1 }];
+      await updateTask(task._id, { reactions: updated });
     } catch (err) {
       console.error("Failed to react", err);
     }
@@ -744,32 +755,32 @@ ${task.snippets
 
   return (
     <div
-      className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
     >
-      <div className="bg-[#121319] border border-zinc-800 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 bg-[#0f1016]">
+      <div className="bg-white border border-zinc-200 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden text-zinc-900">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50">
           <div className="flex items-center gap-2">
-            <h2 className="font-semibold text-zinc-100 text-sm font-mono-code">
+            <h2 className="font-semibold text-zinc-900 text-sm font-mono-code">
               {mode === "create" ? "New Task" : "Edit Task"}
             </h2>
             {task?._id && (
-              <span className="text-[10px] font-mono-code text-zinc-500 bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded">
+              <span className="text-[10px] font-mono-code text-zinc-600 bg-white border border-zinc-200 px-1.5 py-0.5 rounded">
                 #{String(task._id).slice(-4)}
               </span>
             )}
           </div>
           <button
             onClick={handleClose}
-            className="text-zinc-500 hover:text-zinc-300 transition"
+            className="text-zinc-500 hover:text-zinc-900 transition"
           >
             <XIcon className="w-4 h-4" />
           </button>
         </div>
         {mode !== "create" && task && (
-          <div className="px-5 py-2 border-b border-zinc-800 bg-[#0f1016] text-xs text-zinc-500">
+          <div className="px-5 py-2 border-b border-zinc-200 bg-zinc-50/70 text-xs text-zinc-500">
           Updated {timeAgo(task.updatedAt)} · Created {timeAgo(task.createdAt)}
           </div>
         )}
@@ -825,25 +836,25 @@ ${task.snippets
                   type="button"
                   onClick={handleGenerateAI}
                   disabled={isGenerating || !form.title.trim()}
-                  className="text-[11px] font-mono-code font-medium text-blue-400 hover:text-blue-300 disabled:opacity-40 transition flex items-center gap-1.5 bg-blue-500/10 border border-blue-500/20 hover:border-blue-500/40 px-2.5 py-1 rounded-md"
+                  className="text-[11px] font-mono-code font-medium text-blue-600 hover:text-blue-700 disabled:opacity-40 transition flex items-center gap-1.5 bg-blue-50 border border-blue-200 hover:border-blue-300 px-2.5 py-1 rounded-md"
                 >
-                  <SparklesIcon className="w-3 h-3 text-blue-400" />
+                  <SparklesIcon className="w-3 h-3 text-blue-600" />
                   <span>{isGenerating ? "Generating..." : "Generate AI Description"}</span>
                 </button>
                 <button
                   type="button"
                   onClick={analyzeComplexity}
                   disabled={!form.title.trim() || isAnalyzing}
-                  className="text-[11px] font-mono-code font-medium text-purple-400 hover:text-purple-300 disabled:opacity-40 transition flex items-center gap-1.5 bg-purple-500/10 border border-purple-500/20 hover:border-purple-500/40 px-2.5 py-1 rounded-md"
+                  className="text-[11px] font-mono-code font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 transition flex items-center gap-1.5 bg-purple-50 border border-purple-200 hover:border-purple-300 px-2.5 py-1 rounded-md"
                 >
                   {isAnalyzing ? (
                     <>
-                      <LoaderIcon className="w-3.5 h-3.5 animate-spin text-purple-400" />
+                      <LoaderIcon className="w-3.5 h-3.5 animate-spin text-purple-600" />
                       <span>Analyzing...</span>
                     </>
                   ) : (
                     <>
-                      <BrainIcon className="w-3.5 h-3.5 text-purple-400" />
+                      <BrainIcon className="w-3.5 h-3.5 text-purple-600" />
                       <span>Score complexity</span>
                     </>
                   )}
@@ -1263,11 +1274,11 @@ ${task.snippets
 
           {/* Existing Snippets */}
           {(!task?.snippets || task.snippets.length === 0) && (
-            <div className="text-center py-6">
-              <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 mx-auto mb-2">
-                <TerminalIcon className="w-5 h-5" />
+            <div className="text-center py-4 bg-zinc-50 border border-dashed border-zinc-200 rounded-lg">
+              <div className="w-9 h-9 rounded-xl bg-white border border-zinc-200 flex items-center justify-center text-zinc-500 mx-auto mb-2">
+                <TerminalIcon className="w-4 h-4" />
               </div>
-              <p className="font-medium text-xs text-zinc-200">No code snippets yet</p>
+              <p className="font-medium text-xs text-zinc-800">No code snippets yet</p>
               <p className="text-[11px] text-zinc-500 mt-0.5">
                 Add one below to attach code to this task
               </p>
@@ -1469,31 +1480,45 @@ ${task.snippets
 
 
           {/* Add Code Snippet */}
-          <div className="border border-[var(--border-primary)] rounded-lg ">
-            <div className="flex items-center justify-between px-3 py-2 bg-[var(--bg-primary)] border-b border-[var(--border-primary)]">
-              <span className="text-xs text-[var(--text-secondary)]">
+          <div className="border border-[var(--border-primary)] rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3 py-2 bg-zinc-50 border-b border-[var(--border-primary)]">
+              <span className="text-xs text-[var(--text-secondary)] font-medium">
                 {"</>"} Code Snippet
               </span>
-              <select
-                value={snippetLang}
-                onChange={(e) => setSnippetLang(e.target.value)}
-                className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded text-xs text-[var(--text-secondary)] px-2 py-1 focus:outline-none"
-              >
-                {[
-                  "javascript",
-                  "typescript",
-                  "python",
-                  "bash",
-                  "sql",
-                  "json",
-                  "css",
-                  "html",
-                ].map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2">
+                {snippetCode && (
+                  <div className="flex items-center gap-2 text-[11px] font-mono-code">
+                    <span className="text-zinc-500">{snippetCode.split("\n").length} lines</span>
+                    <button
+                      type="button"
+                      onClick={() => setSnippetCode("")}
+                      className="text-rose-600 hover:text-rose-700"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
+                <select
+                  value={snippetLang}
+                  onChange={(e) => setSnippetLang(e.target.value)}
+                  className="bg-white border border-[var(--border-primary)] rounded text-xs text-[var(--text-secondary)] px-2 py-1 focus:outline-none"
+                >
+                  {[
+                    "javascript",
+                    "typescript",
+                    "python",
+                    "bash",
+                    "sql",
+                    "json",
+                    "css",
+                    "html",
+                  ].map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <textarea
               placeholder="// paste your code snippet here..."
@@ -1547,32 +1572,33 @@ ${task.snippets
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => handleReact(item.id)}
                   title={item.label}
-                  className="text-xs px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-300 flex items-center gap-1.5 transition"
+                  className="text-xs px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-200 text-zinc-700 flex items-center gap-1.5 transition"
                 >
-                  <Icon className="w-3.5 h-3.5 text-zinc-400" />
-                  {reaction?.count ? <span className="font-mono-code text-[11px]">{reaction.count}</span> : null}
+                  <Icon className="w-3.5 h-3.5 text-zinc-500" />
+                  {reaction?.count ? <span className="font-mono-code text-[11px] font-semibold">{reaction.count}</span> : null}
                 </button>
               );
             })}
           </div>
           {task && showQR && (
-            <div className="flex flex-col items-center gap-2 rounded-lg bg-white p-4">
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
               <QRCodeSVG value={taskShareUrl} size={160} />
-              <p className="text-xs text-gray-700">Scan to open task</p>
+              <p className="text-xs text-zinc-600">Scan to open task</p>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-t border-zinc-800 bg-[#0f1016]">
+        <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-t border-zinc-200 bg-zinc-50">
           <div className="flex items-center gap-1">
             {task && (
               <button
                 type="button"
                 onClick={handleExportJSON}
                 title="Export as JSON"
-                className="p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded-lg transition"
+                className="p-1.5 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/70 rounded-lg transition"
               >
                 <DownloadIcon className="w-3.5 h-3.5" />
               </button>
@@ -1582,7 +1608,7 @@ ${task.snippets
                 type="button"
                 onClick={handleExportMD}
                 title="Export as Markdown"
-                className="p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded-lg transition"
+                className="p-1.5 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/70 rounded-lg transition"
               >
                 <CodeIcon className="w-3.5 h-3.5" />
               </button>
@@ -1592,7 +1618,7 @@ ${task.snippets
                 onClick={handleDuplicate}
                 disabled={duplicating || !form.title.trim()}
                 title="Duplicate task"
-                className="p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded-lg transition disabled:opacity-40"
+                className="p-1.5 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/70 rounded-lg transition disabled:opacity-40"
               >
                 <CopyIcon className="w-3.5 h-3.5" />
               </button>
@@ -1602,7 +1628,7 @@ ${task.snippets
                 type="button"
                 onClick={() => setShowQR((value) => !value)}
                 title={showQR ? "Hide QR code" : "Show QR code"}
-                className={`p-1.5 rounded-lg transition ${showQR ? "bg-zinc-800 text-blue-400" : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800"}`}
+                className={`p-1.5 rounded-lg transition ${showQR ? "bg-blue-50 text-blue-600" : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/70"}`}
               >
                 <QrCodeIcon className="w-3.5 h-3.5" />
               </button>
@@ -1616,7 +1642,7 @@ ${task.snippets
                   toast.success("Share link copied to clipboard");
                 }}
                 title="Copy share link"
-                className="p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded-lg transition"
+                className="p-1.5 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/70 rounded-lg transition"
               >
                 <ExternalLinkIcon className="w-3.5 h-3.5" />
               </button>
@@ -1626,22 +1652,22 @@ ${task.snippets
               onClick={handleSaveTemplate}
               disabled={!form.title.trim()}
               title={saved ? "Saved template!" : "Save as reusable template"}
-              className="p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded-lg transition disabled:opacity-40"
+              className="p-1.5 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/70 rounded-lg transition disabled:opacity-40"
             >
-              {saved ? <CheckIcon className="w-3.5 h-3.5 text-emerald-400" /> : <PinIcon className="w-3.5 h-3.5" />}
+              {saved ? <CheckIcon className="w-3.5 h-3.5 text-emerald-600" /> : <PinIcon className="w-3.5 h-3.5" />}
             </button>
           </div>
 
           <div className="flex items-center flex-wrap justify-end gap-2">
             <button
               onClick={handleClose}
-              className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition font-mono-code"
+              className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs text-zinc-600 hover:text-zinc-900 transition font-mono-code"
             >
               Cancel
             </button>
             {confirmDelete ? (
-              <div className="shrink-0 flex items-center gap-2 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1">
-                <span className="text-xs text-zinc-400 whitespace-nowrap font-mono-code">
+              <div className="shrink-0 flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1">
+                <span className="text-xs text-rose-700 whitespace-nowrap font-mono-code">
                   Delete task?
                 </span>
                 <button
@@ -1655,7 +1681,7 @@ ${task.snippets
                 </button>
                 <button
                   onClick={() => setConfirmDelete(false)}
-                  className="text-xs text-zinc-400 hover:text-zinc-200 px-1 py-0.5 rounded transition whitespace-nowrap font-mono-code"
+                  className="text-xs text-zinc-600 hover:text-zinc-900 px-1 py-0.5 rounded transition whitespace-nowrap font-mono-code"
                 >
                   Cancel
                 </button>
@@ -1664,7 +1690,7 @@ ${task.snippets
               mode === "edit" && (
                 <button
                   onClick={() => setConfirmDelete(true)}
-                  className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs text-rose-400 hover:text-rose-300 transition font-mono-code"
+                  className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs text-rose-600 hover:text-rose-700 transition font-mono-code"
                 >
                   Delete
                 </button>

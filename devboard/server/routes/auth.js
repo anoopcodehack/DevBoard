@@ -65,6 +65,17 @@ router.post("/login", async (req, res) => {
   }
 });
 
+// GET /api/auth/me — get current user profile
+router.get("/me", protect, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select("-password");
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // PUT /api/auth/profile — update your own profile fields (webhookUrl powers outgoing webhooks)
 router.put("/profile", protect, async (req, res) => {
   try {

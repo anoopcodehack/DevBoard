@@ -1,5 +1,6 @@
 const express = require("express");
 const http = require("http");
+const dns = require("dns");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -11,6 +12,11 @@ const {API_VERSION} = require("./config/constants")
 const responseTime = require("./middleware/responseTime");
 
 dotenv.config();
+
+// Windows/c-ares can default to loopback DNS (127.0.0.1), breaking mongodb+srv SRV lookups.
+if (dns.getServers().every((ip) => ip === "127.0.0.1" || ip === "::1")) {
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+}
 
 // Fail fast instead of crashing on the first DB query or login.
 // PORT is optional, the server falls back to 5000.
@@ -37,7 +43,10 @@ const app = express();
 const server = http.createServer(app);
 
 const io = new Server(server, {
-  cors: { origin: "http://localhost:5173" },
+  cors: {
+    origin: allowedOrigins,
+    credentials: true,
+  },
 });
 
 // Make io available to route handlers (req.app.get("io"))

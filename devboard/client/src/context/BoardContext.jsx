@@ -10,31 +10,61 @@ import { io } from "socket.io-client";
 
 const BoardContext = createContext();
 
+const DEMO_TASKS_KEY = "devboard_demo_tasks";
+
+const DEFAULT_DEMO_TASKS = [
+  {
+    _id: "demo-1",
+    title: "Set up preset themes",
+    description: "Allow switching between Ocean, Forest, and Sunset board accents",
+    status: "inprogress",
+    priority: "high",
+    tags: ["feature", "ui"],
+    snippets: [
+      {
+        language: "javascript",
+        code: `const applyTheme = (accent) => {\n  document.documentElement.style.setProperty("--accent", accent);\n};`,
+      },
+    ],
+    pomodoroCount: 2,
+    order: 0,
+    createdAt: new Date(Date.now() - 3600 * 1000).toISOString(),
+    updatedAt: new Date(Date.now() - 1800 * 1000).toISOString(),
+  },
+  {
+    _id: "demo-2",
+    title: "Review PR #491",
+    description: "Check UI background consistency across board columns and modals",
+    status: "backlog",
+    priority: "medium",
+    tags: ["review", "frontend"],
+    pomodoroCount: 0,
+    order: 0,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+];
+
+const loadDemoTasks = () => {
+  try {
+    const saved = localStorage.getItem(DEMO_TASKS_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_DEMO_TASKS;
+};
+
+const apiBaseUrl = import.meta.env.VITE_API_URL?.trim();
+if (apiBaseUrl) {
+  axios.defaults.baseURL = apiBaseUrl;
+}
+
 export const BoardProvider = ({ children }) => {
-  const [allTasks, setAllTasks] = useState([
-    {
-      _id: "1",
-      title: "Set up preset themes",
-      description: "Allow switching between Ocean, Forest, Sunset themes",
-      status: "in_progress",
-      priority: "high",
-      tags: ["feature", "ui"],
-      pomodoroCount: 2,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-    {
-      _id: "2",
-      title: "Review PR #491",
-      description: "Check UI background consistency",
-      status: "backlog",
-      priority: "medium",
-      tags: ["review"],
-      pomodoroCount: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-  ]);
+  const [allTasks, setAllTasks] = useState(loadDemoTasks);
   const [loading, setLoading] = useState(false);
   const [activeSprint, setActiveSprint] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -43,13 +73,14 @@ export const BoardProvider = ({ children }) => {
   const [error, setError] = useState(null);
   const [activeTag, setActiveTag] = useState(null);
 
-  // Mock user fallback so login screen is bypassed without DB server
+  // Require explicit login or "Instant Demo Access" on /login first
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem("devboard_user");
+    if (!saved) return null;
     try {
-      return saved ? JSON.parse(saved) : { id: "demo", name: "Dev User", token: "mock-token" };
+      return JSON.parse(saved);
     } catch {
-      return { id: "demo", name: "Dev User", token: "mock-token" };
+      return null;
     }
   });
 
@@ -123,9 +154,23 @@ export const BoardProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    if (user?.token === "mock-token") {
+      try {
+        localStorage.setItem(DEMO_TASKS_KEY, JSON.stringify(allTasks));
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [allTasks, user]);
+
+  useEffect(() => {
     if (user && user.token !== "mock-token") {
       fetchTasks();
       fetchActiveSprint();
+    } else if (user?.token === "mock-token") {
+      setAllTasks(loadDemoTasks());
+      setLoading(false);
+      setActiveSprint(null);
     } else {
       setLoading(false);
       setActiveSprint(null);
@@ -139,7 +184,12 @@ export const BoardProvider = ({ children }) => {
       return;
     }
 
-    const socket = io("http://localhost:5000");
+    const socketUrl =
+      import.meta.env.VITE_API_URL?.trim() ||
+      (window.location.hostname === "localhost"
+        ? "http://localhost:5000"
+        : window.location.origin);
+    const socket = io(socketUrl);
 
     socket.on("users:online", setOnlineUsers);
     socket.on("disconnect", () => setOnlineUsers(0));
@@ -233,7 +283,20 @@ export const BoardProvider = ({ children }) => {
   };
 
   const addSnippet = async (taskId, snippet) => {
-    if (user.token === "mock-token") return;
+    if (user.token === "mock-token") {
+      setAllTasks((prev) =>
+        prev.map((t) =>
+          t._id === taskId
+            ? {
+                ...t,
+                snippets: [...(t.snippets || []), snippet],
+                updatedAt: new Date().toISOString(),
+              }
+            : t,
+        ),
+      );
+      return;
+    }
     const { data } = await axios.post(
       `/api/v1/tasks/${taskId}/snippets`,
       snippet,

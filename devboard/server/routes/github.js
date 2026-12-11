@@ -117,14 +117,16 @@ router.get("/issues", protect, async (req, res) => {
   if (!repo) return res.status(400).json({ message: "repo query param required (owner/repo)" });
 
   try {
+    const headers = {
+      Accept: "application/vnd.github.v3+json",
+    };
+    if (process.env.GITHUB_TOKEN) {
+      headers.Authorization = `token ${process.env.GITHUB_TOKEN}`;
+    }
+
     const response = await fetch(
       `https://api.github.com/repos/${repo}/issues?state=open`,
-      {
-        headers: {
-          Authorization: `token ${process.env.GITHUB_TOKEN}`,
-          Accept: "application/vnd.github.v3+json",
-        },
-      }
+      { headers }
     );
     if (!response.ok) throw new Error("GitHub API error");
     const issues = await response.json();

@@ -304,13 +304,13 @@ const Column = ({
         }`}
     >
       {/* Column Header */}
-      <div className="flex items-center justify-between px-2 py-2 mb-2 bg-[#0d0e13] border border-zinc-800/80 rounded-lg">
+      <div className="flex items-center justify-between px-3 py-2.5 mb-2 bg-white border border-zinc-200 rounded-xl shadow-xs">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             title={collapsed ? "Expand column" : "Collapse column"}
-            className="text-zinc-500 hover:text-zinc-300 transition p-0.5"
+            className="text-zinc-500 hover:text-zinc-900 transition p-0.5 rounded hover:bg-zinc-100"
           >
             {collapsed ? (
               <ChevronRightIcon className="w-3.5 h-3.5" />
@@ -324,15 +324,15 @@ const Column = ({
               <button
                 type="button"
                 onClick={toggleSelectionMode}
-                className="text-[11px] font-mono-code text-blue-400 hover:underline"
+                className="text-[11px] font-mono-code text-blue-600 hover:underline font-medium"
               >
                 Done
               </button>
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
                    <select
                 defaultValue=""
                 onChange={(e) => handleMoveTo(e.target.value)}
-                className="text-[12px] font-mono-code bg-zinc-900 border border-zinc-700 text-zinc-300 rounded px-1.5 py-0.5"
+                className="text-[12px] font-mono-code bg-white border border-zinc-300 text-zinc-800 rounded px-1.5 py-0.5"
               >
                 <option value="" disabled>
                   Move {selectedIds.size} to…
@@ -352,7 +352,7 @@ const Column = ({
 
               <form
                 onSubmit={handleBatchTag}
-                className="flex items-center gap-4"
+                className="flex items-center gap-2"
               >
                 <input
                   type="text"
@@ -361,7 +361,7 @@ const Column = ({
                   placeholder="Add tag..."
                   aria-label="Tag to apply to selected tasks"
                   disabled={tagging || selectedIds.size === 0}
-                  className="w-28 text-[12px] font-mono-code bg-zinc-900 border border-zinc-700 text-zinc-300 rounded px-2 py-1 outline-none focus:border-blue-500 disabled:opacity-50"
+                  className="w-28 text-[12px] font-mono-code bg-white border border-zinc-300 text-zinc-800 rounded px-2 py-1 outline-none focus:border-blue-500 disabled:opacity-50"
                 />
 
                 <button
@@ -369,7 +369,7 @@ const Column = ({
                   disabled={
                     tagging || selectedIds.size === 0 || !batchTag.trim()
                   }
-                  className="text-[11px] font-mono-code px-2 py-1 rounded border border-blue-500/30 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="text-[11px] font-mono-code px-2 py-1 rounded border border-blue-500/30 bg-blue-50 text-blue-600 hover:bg-blue-100 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {tagging ? "Adding..." : `Tag ${selectedIds.size}`}
                 </button>
@@ -421,7 +421,7 @@ const Column = ({
                       );
                     }
                   }}
-                  className="text-[10px] font-mono-code text-red-400/60 hover:text-red-400 transition"
+                  className="text-[10px] font-mono-code text-rose-500 hover:text-rose-700 transition font-medium"
                   aria-label={`Clear all ${tasks.length} done tasks`}
                 >
                   clear
@@ -432,9 +432,9 @@ const Column = ({
                 <span
                   title={`${blockedCount} blocked task${blockedCount === 1 ? "" : "s"}`}
                   aria-label={`${blockedCount} blocked tasks`}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/[0.08] px-1.5 py-0.5 text-[10px] font-mono-code text-rose-400"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-mono-code text-rose-600"
                 >
-                  <BanIcon className="w-3 h-3 text-rose-400" />
+                  <BanIcon className="w-3 h-3 text-rose-500" />
                   <span>{blockedCount}</span>
                 </span>
               )}
@@ -443,7 +443,7 @@ const Column = ({
               {priorities.high > 0 && (
                 <span
                   title={`${priorities.high} high priority tasks`}
-                  className="text-[10px] font-mono-code text-rose-400 bg-rose-500/10 px-1 rounded border border-rose-500/20"
+                  className="text-[10px] font-mono-code text-rose-600 bg-rose-50 px-1 rounded border border-rose-200"
                 >
                   P0:{priorities.high}
                 </span>
@@ -453,7 +453,7 @@ const Column = ({
               {totalSnippets > 0 && (
                 <span
                   title={`${totalSnippets} snippets in column`}
-                  className="text-[10px] font-mono-code text-blue-400 bg-blue-500/10 px-1 rounded border border-blue-500/20 flex items-center gap-0.5"
+                  className="text-[10px] font-mono-code text-blue-600 bg-blue-50 px-1 rounded border border-blue-200 flex items-center gap-0.5"
                 >
                   <CodeIcon className="w-2.5 h-2.5" />
                   <span>{totalSnippets}</span>
@@ -471,7 +471,7 @@ const Column = ({
                 type="button"
                 onClick={toggleSelectionMode}
                 title="Select multiple tasks to move or delete"
-                className="text-[10px] font-mono-code text-zinc-500 hover:text-zinc-300 px-1.5 py-0.5 rounded hover:bg-zinc-800 transition"
+                className="text-[10px] font-mono-code text-zinc-600 hover:text-zinc-900 px-1.5 py-0.5 rounded hover:bg-zinc-100 transition"
               >
                 Select
               </button>
@@ -482,8 +482,8 @@ const Column = ({
               onClick={() => setSorted((v) => !v)}
               title={sorted ? "Restore default order" : "Sort by priority"}
               className={`text-[10px] font-mono-code px-1.5 py-0.5 rounded transition ${sorted
-                  ? "bg-zinc-800 text-blue-400"
-                  : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800"
+                  ? "bg-blue-50 text-blue-600 font-semibold"
+                  : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100"
                 }`}
             >
               Sort
@@ -494,7 +494,7 @@ const Column = ({
               onClick={() => onAddTask(columnId)}
               disabled={isFull}
               title={isFull ? `${config.label} is full (${limit}/${limit})` : `Add task to ${config.label}`}
-              className="p-1 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded transition disabled:opacity-40 disabled:pointer-events-none"
+              className="p-1 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 rounded transition disabled:opacity-40 disabled:pointer-events-none"
             >
               <PlusIcon className="w-3.5 h-3.5" />
             </button>
@@ -503,10 +503,10 @@ const Column = ({
       </div>
 
       {isFull && (
-        <div className="mb-2 px-2.5 py-1 text-[11px] font-mono-code text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-md flex items-center gap-1.5">
-          <AlertTriangleIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+        <div className="mb-2 px-2.5 py-1 text-[11px] font-mono-code text-amber-800 bg-amber-50 border border-amber-200 rounded-md flex items-center gap-1.5">
+          <AlertTriangleIcon className="w-3.5 h-3.5 text-amber-600 shrink-0" />
           <span>
-            Limit reached ({columnCount}/{limit}), move a task on first
+            Limit reached ({columnCount}/{limit}), move a task out first
           </span>
         </div>
       )}
@@ -517,19 +517,19 @@ const Column = ({
           <div
             ref={provided.innerRef}
             {...provided.droppableProps}
-            className={`flex flex-col gap-2 rounded-xl p-2.5 transition-colors flex-1 min-h-[450px] bg-zinc-100/70 border border-zinc-200/80 ${snapshot.isDraggingOver
-                ? "bg-blue-50/70 border-blue-400 ring-1 ring-blue-400/20"
+            className={`flex flex-col gap-2 rounded-xl p-2.5 transition-colors flex-1 min-h-[450px] bg-zinc-100/90 border border-zinc-200/90 ${snapshot.isDraggingOver
+                ? "bg-blue-50/80 border-blue-400 ring-1 ring-blue-400/20"
                 : ""
               }`}
           >
             {collapsed ? (
-              <div className="flex items-center justify-center text-center p-3 text-xs text-zinc-500 border border-dashed border-zinc-300 rounded-lg font-mono-code">
+              <div className="flex items-center justify-center text-center p-3 text-xs text-zinc-600 border border-dashed border-zinc-300 bg-white/60 rounded-lg font-mono-code">
                 {tasks.length} task{tasks.length === 1 ? "" : "s"} hidden
               </div>
             ) : tasks.length === 0 ? (
-              <div className="flex flex-col items-center justify-center text-center p-6 text-xs text-zinc-400 border border-dashed border-zinc-300 rounded-lg my-auto font-mono-code">
-                <span className="text-zinc-500 mb-1 font-medium">No active tasks</span>
-                <span className="text-[10px] text-zinc-400">
+              <div className="flex flex-col items-center justify-center text-center p-6 text-xs text-zinc-600 border border-dashed border-zinc-300 bg-white/50 rounded-lg my-auto font-mono-code">
+                <span className="text-zinc-700 mb-1 font-medium">No active tasks</span>
+                <span className="text-[11px] text-zinc-500">
                   Drag a card here or press N
                 </span>
               </div>
@@ -562,7 +562,7 @@ const Column = ({
                 onClick={() => onAddTask(columnId)}
                 disabled={isFull}
                 title={isFull ? `${config.label} is full (${limit}/${limit})` : undefined}
-                className="mt-1 w-full py-2 px-3 border border-dashed border-zinc-800 hover:border-zinc-700 bg-transparent hover:bg-zinc-900/40 rounded-lg text-xs font-mono-code text-zinc-500 hover:text-zinc-300 transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none"
+                className="mt-1 w-full py-2 px-3 border border-dashed border-zinc-300 hover:border-zinc-400 bg-white/60 hover:bg-white rounded-lg text-xs font-mono-code text-zinc-600 hover:text-zinc-900 transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none"
               >
                 <PlusIcon className="w-3.5 h-3.5" />
                 <span>Add task</span>

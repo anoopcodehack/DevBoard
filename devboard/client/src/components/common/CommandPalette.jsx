@@ -110,10 +110,10 @@ const CommandPalette = ({ open, onClose, actions, tasks, onSelectTask }) => {
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="bg-[#121319] border border-zinc-800 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden"
+        className="bg-white border border-zinc-200 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden"
       >
-        <div className="flex items-center gap-2 px-4 py-3 border-b border-zinc-800">
-          <SearchIcon className="w-4 h-4 text-zinc-500 shrink-0" />
+        <div className="flex items-center gap-2 px-4 py-3 border-b border-zinc-200">
+          <SearchIcon className="w-4 h-4 text-zinc-400 shrink-0" />
           <input
             ref={inputRef}
             value={query}
@@ -129,9 +129,9 @@ const CommandPalette = ({ open, onClose, actions, tasks, onSelectTask }) => {
             aria-activedescendant={
               entries[active] ? `command-${entries[active].id}` : undefined
             }
-            className="flex-1 bg-transparent text-sm text-zinc-100 placeholder-zinc-500 outline-none"
+            className="flex-1 bg-transparent text-sm text-zinc-900 placeholder-zinc-400 outline-none"
           />
-          <kbd className="bg-zinc-900 border border-zinc-700 px-1.5 py-0.5 rounded text-[10px] text-zinc-400 font-mono-code">
+          <kbd className="bg-zinc-100 border border-zinc-300 px-1.5 py-0.5 rounded text-[10px] text-zinc-600 font-mono-code">
             ESC
           </kbd>
         </div>
@@ -165,8 +165,8 @@ const CommandPalette = ({ open, onClose, actions, tasks, onSelectTask }) => {
                 onClick={() => runEntry(entry)}
                 className={`mx-1 px-3 py-2 rounded-lg flex items-center justify-between gap-3 cursor-pointer text-sm ${
                   index === active
-                    ? "bg-[var(--accent-20)] text-zinc-100"
-                    : "text-zinc-300"
+                    ? "bg-blue-50 text-zinc-900 font-medium"
+                    : "text-zinc-700"
                 }`}
               >
                 <span className="truncate">{entry.label}</span>

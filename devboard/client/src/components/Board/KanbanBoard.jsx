@@ -19,7 +19,7 @@ const KanbanBoard = ({
   priorityFilter = "all",
   focusMode = false,
 }) => {
-  const { tasks, allTasks, updateTask, addTask, loading } = useBoard();
+  const { tasks, allTasks, updateTask, addTask, loading, setSearchQuery, setActiveTag } = useBoard();
   const zoom = useBoardZoom();
   const displayedTasks = filteredTasks ?? tasks;
 
@@ -269,14 +269,14 @@ const KanbanBoard = ({
           }}
         >
           <div
-            className="flex flex-col bg-[#121319] border border-zinc-800 rounded-xl p-5 w-full max-w-sm shadow-2xl"
+            className="flex flex-col bg-white border border-zinc-200 rounded-xl p-5 w-full max-w-sm shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200 font-mono-code">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-900 font-mono-code">
                 Add New Column
               </h3>
-              <button onClick={handleCancel} className="text-zinc-500 hover:text-zinc-300">
+              <button onClick={handleCancel} className="text-zinc-500 hover:text-zinc-900">
                 <XIcon className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -287,14 +287,14 @@ const KanbanBoard = ({
               placeholder="e.g. testing, deployment"
               value={columnName}
               onChange={(e) => setColumnName(e.target.value)}
-              className="border border-zinc-800 rounded-lg px-3 py-2 bg-[#090a0e] text-xs font-mono-code text-zinc-100 placeholder-zinc-600 focus:border-blue-500 focus:outline-none mb-4"
+              className="border border-zinc-300 rounded-lg px-3 py-2 bg-zinc-50 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:bg-white focus:border-blue-500 focus:outline-none mb-4"
             />
 
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={handleCancel}
-                className="px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition"
+                className="px-3 py-1.5 text-xs text-zinc-600 hover:text-zinc-900 transition"
               >
                 Cancel
               </button>
@@ -315,15 +315,15 @@ const KanbanBoard = ({
         <div className="board flex flex-col md:flex-row gap-4 p-5 overflow-x-hidden md:overflow-x-auto overflow-y-auto h-full min-h-[calc(100vh-140px)] bg-[var(--bg)]">
           {totalTasks === 0 && !loading ? (
             <div className="flex flex-col items-center justify-center w-full py-20 text-center my-auto">
-              <div className="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center mb-4 shadow-lg shadow-blue-500/5">
+              <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mb-4 shadow-sm">
                 <LogoIcon className="w-6 h-6" />
               </div>
 
-              <h2 className="text-base font-semibold text-zinc-100 mb-1 tracking-tight">
+              <h2 className="text-base font-semibold text-zinc-900 mb-1 tracking-tight">
                 No active tasks on your board
               </h2>
 
-              <p className="text-xs text-zinc-400 max-w-sm mb-6 leading-relaxed">
+              <p className="text-xs text-zinc-600 max-w-sm mb-6 leading-relaxed">
                 Create tasks, paste code snippets, link GitHub issues, and track your focus sessions.
               </p>
 
@@ -338,17 +338,28 @@ const KanbanBoard = ({
             </div>
           ) : isEmpty ? (
             <div className="flex flex-col items-center justify-center w-full py-16 text-center my-auto">
-              <div className="w-10 h-10 rounded-lg bg-zinc-800/60 text-zinc-400 flex items-center justify-center mb-3">
+              <div className="w-10 h-10 rounded-lg bg-zinc-200/80 text-zinc-600 flex items-center justify-center mb-3">
                 <SearchIcon className="w-5 h-5" />
               </div>
 
-              <h3 className="text-sm font-semibold text-zinc-200 mb-1">
+              <h3 className="text-sm font-semibold text-zinc-900 mb-1">
                 No matching tasks found
               </h3>
 
-              <p className="text-xs text-zinc-500 font-mono-code">
+              <p className="text-xs text-zinc-600 font-mono-code">
                 Adjust your search query or filter tags to reveal tasks.
               </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setActiveTag(null);
+                }}
+                className="mt-4 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs font-mono-code text-white transition"
+              >
+                Clear filters
+              </button>
             </div>
           ) : (
             <>
@@ -372,7 +383,7 @@ const KanbanBoard = ({
                 <button
                   type="button"
                   onClick={() => setShowinput(true)}
-                  className="w-full py-2.5 px-3 border border-dashed border-zinc-800 hover:border-zinc-700 bg-zinc-900/20 hover:bg-zinc-900/50 rounded-xl text-xs font-mono-code text-zinc-500 hover:text-zinc-300 transition flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 px-3 border border-dashed border-zinc-300 hover:border-zinc-400 bg-white/70 hover:bg-white rounded-xl text-xs font-mono-code text-zinc-600 hover:text-zinc-900 transition flex items-center justify-center gap-1.5"
                 >
                   <PlusIcon className="w-3.5 h-3.5" />
                   <span>New Column</span>
