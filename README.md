@@ -10,7 +10,7 @@ Track tasks, attach syntax-highlighted code snippets, import GitHub issues, coll
 [![Contributors](https://img.shields.io/github/contributors/anoopcodehack/DevBoard)](https://github.com/anoopcodehack/DevBoard/graphs/contributors)
 [![Stars](https://img.shields.io/github/stars/anoopcodehack/DevBoard?style=social)](https://github.com/anoopcodehack/DevBoard/stargazers)
 
-🔗 **[Live Demo](https://devboard.vercel.app)** · [Report a Bug](https://github.com/anoopcodehack/DevBoard/issues/new?labels=bug) · [Request a Feature](https://github.com/anoopcodehack/DevBoard/issues/new?labels=enhancement)
+🔗 **[Live Demo](https://dev-board-kappa.vercel.app)** · [Report a Bug](https://github.com/anoopcodehack/DevBoard/issues/new?labels=bug) · [Request a Feature](https://github.com/anoopcodehack/DevBoard/issues/new?labels=enhancement)
 
 ---
 
