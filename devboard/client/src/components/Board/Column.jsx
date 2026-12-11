@@ -304,7 +304,7 @@ const Column = ({
         }`}
     >
       {/* Column Header */}
-      <div className="flex items-center justify-between px-3 py-2.5 mb-2 bg-white border border-zinc-200 rounded-xl shadow-xs">
+      <div className="flex items-center justify-between px-3 py-2.5 mb-2 bg-white border border-zinc-200/90 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_2px_6px_-1px_rgba(15,23,42,0.04)] transition-shadow duration-200 hover:shadow-[0_4px_12px_-2px_rgba(15,23,42,0.07)]">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -562,7 +562,7 @@ const Column = ({
                 onClick={() => onAddTask(columnId)}
                 disabled={isFull}
                 title={isFull ? `${config.label} is full (${limit}/${limit})` : undefined}
-                className="mt-1 w-full py-2 px-3 border border-dashed border-zinc-300 hover:border-zinc-400 bg-white/60 hover:bg-white rounded-lg text-xs font-mono-code text-zinc-600 hover:text-zinc-900 transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none"
+                className="btn-tactile mt-1 w-full py-2 px-3 border border-dashed border-zinc-300 hover:border-zinc-400 bg-white/60 hover:bg-white rounded-lg text-xs font-mono-code text-zinc-600 hover:text-zinc-900 hover:shadow-xs disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5"
               >
                 <PlusIcon className="w-3.5 h-3.5" />
                 <span>Add task</span>

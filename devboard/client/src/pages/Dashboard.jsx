@@ -1790,7 +1790,7 @@ ${stuck
             type="button"
             onClick={() => setIsCreatingFirstTask(true)}
             title="Create new task (N)"
-            className="flex items-center gap-1.5 text-xs font-medium text-white bg-black hover:bg-zinc-800 px-3.5 py-1.5 rounded-full shadow-sm transition font-mono-code"
+            className="btn-tactile flex items-center gap-1.5 text-xs font-medium text-white bg-black hover:bg-zinc-800 px-3.5 py-1.5 rounded-full shadow-sm hover:shadow-md font-mono-code"
           >
             <PlusIcon className="w-3.5 h-3.5" />
             <span>New Task</span>
@@ -2223,12 +2223,12 @@ ${stuck
       {/* GitHub Issue Import Modal */}
       {showGithubImport && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          className="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowGithubImport(false);
           }}
         >
-          <div className="bg-white border border-zinc-200 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden">
+          <div className="modal-panel bg-white border border-zinc-200 rounded-xl w-full max-w-lg overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50">
               <div className="flex items-center gap-2">
                 <GithubIcon className="w-4 h-4 text-zinc-800" />
@@ -2312,12 +2312,12 @@ ${stuck
       {/* Outgoing Webhook Settings Modal */}
       {showWebhookSettings && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          className="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowWebhookSettings(false);
           }}
         >
-          <div className="bg-white border border-zinc-200 rounded-xl w-full max-w-sm shadow-2xl">
+          <div className="modal-panel bg-white border border-zinc-200 rounded-xl w-full max-w-sm">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50 rounded-t-xl">
               <div className="flex items-center gap-2">
                 <ExternalLinkIcon className="w-4 h-4 text-blue-600" />
@@ -2379,12 +2379,12 @@ ${stuck
       {/* Keyboard Shortcuts Modal */}
       {showHelp && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          className="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowHelp(false);
           }}
         >
-          <div className="bg-white border border-zinc-200 rounded-xl w-full max-w-sm shadow-2xl overflow-hidden">
+          <div className="modal-panel bg-white border border-zinc-200 rounded-xl w-full max-w-sm overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50">
               <div className="flex items-center gap-2">
                 <KeyboardIcon className="w-4 h-4 text-blue-600" />

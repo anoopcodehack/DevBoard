@@ -23,6 +23,7 @@ const Login = () => {
   const navigate = useNavigate();
   const [fade, setFade] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [heroGlow, setHeroGlow] = useState({ x: 75, y: 30, active: false });
 
   useEffect(() => {
     document.title = "DevBoard — Developer Kanban & Workspaces";
@@ -183,7 +184,7 @@ const Login = () => {
             <button
               type="button"
               onClick={() => setShowAuthModal(true)}
-              className="px-4 py-1.5 rounded-full text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 transition"
+              className="btn-tactile px-4 py-1.5 rounded-full text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80"
             >
               Sign In
             </button>
@@ -192,7 +193,7 @@ const Login = () => {
             <button
               type="button"
               onClick={handleDemoLogin}
-              className="px-4 py-1.5 rounded-full text-xs font-medium text-white bg-black hover:bg-zinc-800 border border-black transition"
+              className="btn-tactile px-4 py-1.5 rounded-full text-xs font-medium text-white bg-black hover:bg-zinc-800 border border-black shadow-xs hover:shadow-md"
             >
               Try Demo
             </button>
@@ -202,16 +203,24 @@ const Login = () => {
 
       {/* Main Content Area */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-20">
-        {/* The Exact Framed Hero Card (Screenshot Match) */}
-        <div className="w-full rounded-2xl md:rounded-3xl p-8 sm:p-14 md:p-20 relative overflow-hidden bg-silk-iridescent silk-sheen border border-purple-200/50 shadow-xl shadow-purple-200/20 min-h-[500px] md:min-h-[580px] flex flex-col justify-center">
-          
-          {/* Subtle silk wave organic highlights */}
+        {/* Framed Hero Card with subtle interactive mouse sheen */}
+        <div
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            setHeroGlow({ x, y, active: true });
+          }}
+          onMouseLeave={() => setHeroGlow((prev) => ({ ...prev, active: false }))}
+          className="fade-up w-full rounded-2xl md:rounded-3xl p-8 sm:p-14 md:p-20 relative overflow-hidden bg-silk-iridescent silk-sheen border border-purple-200/50 shadow-xl shadow-purple-200/20 min-h-[500px] md:min-h-[580px] flex flex-col justify-center"
+        >
+          {/* Subtle interactive pointer spotlight */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 pointer-events-none opacity-40 mix-blend-overlay"
+            className="absolute inset-0 pointer-events-none transition-opacity duration-500"
             style={{
-              backgroundImage:
-                "radial-gradient(ellipse 80% 50% at 75% 30%, rgba(255, 255, 255, 0.9) 0%, transparent 60%), radial-gradient(ellipse 60% 60% at 25% 75%, rgba(216, 180, 254, 0.6) 0%, transparent 60%)",
+              opacity: heroGlow.active ? 0.55 : 0.3,
+              background: `radial-gradient(520px circle at ${heroGlow.x}% ${heroGlow.y}%, rgba(255, 255, 255, 0.72), transparent 65%)`,
             }}
           />
 
@@ -244,7 +253,7 @@ const Login = () => {
             <button
               type="button"
               onClick={handleDemoLogin}
-              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-medium text-white bg-black hover:bg-zinc-800 active:bg-zinc-900 transition shadow-md shadow-black/20"
+              className="btn-tactile inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-medium text-white bg-black hover:bg-zinc-800 shadow-md shadow-black/20 hover:shadow-lg hover:shadow-black/25"
             >
               <TerminalIcon className="w-4 h-4" />
               <span>Launch Demo Board →</span>
@@ -254,7 +263,7 @@ const Login = () => {
             <button
               type="button"
               onClick={() => setShowAuthModal(true)}
-              className="px-6 py-3 rounded-full text-sm font-medium text-zinc-900 bg-white hover:bg-zinc-50 active:bg-zinc-100 border border-white/80 transition shadow-sm"
+              className="btn-tactile px-6 py-3 rounded-full text-sm font-medium text-zinc-900 bg-white hover:bg-zinc-50 border border-white/80 shadow-sm hover:shadow-md"
             >
               Sign In / Create Account
             </button>
@@ -276,8 +285,8 @@ const Login = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="p-6 rounded-2xl bg-white border border-zinc-200 shadow-sm hover:shadow-md transition">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center mb-4">
+            <div className="group surface-3d p-6 rounded-2xl bg-white border border-zinc-200/90 hover:border-blue-200">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2">
                 <LayersIcon className="w-5 h-5" />
               </div>
               <h3 className="font-semibold text-base text-zinc-900 mb-1.5">Interactive Kanban</h3>
@@ -286,8 +295,8 @@ const Login = () => {
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-zinc-200 shadow-sm hover:shadow-md transition">
-              <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-600 flex items-center justify-center mb-4">
+            <div className="group surface-3d p-6 rounded-2xl bg-white border border-zinc-200/90 hover:border-purple-200">
+              <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-600 flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2">
                 <CodeIcon className="w-5 h-5" />
               </div>
               <h3 className="font-semibold text-base text-zinc-900 mb-1.5">Code Snippets</h3>
@@ -296,8 +305,8 @@ const Login = () => {
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-zinc-200 shadow-sm hover:shadow-md transition">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
+            <div className="group surface-3d p-6 rounded-2xl bg-white border border-zinc-200/90 hover:border-emerald-200">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2">
                 <GithubIcon className="w-5 h-5" />
               </div>
               <h3 className="font-semibold text-base text-zinc-900 mb-1.5">GitHub Sync</h3>
@@ -306,8 +315,8 @@ const Login = () => {
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-zinc-200 shadow-sm hover:shadow-md transition">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center mb-4">
+            <div className="group surface-3d p-6 rounded-2xl bg-white border border-zinc-200/90 hover:border-amber-200">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2">
                 <TimerIcon className="w-5 h-5" />
               </div>
               <h3 className="font-semibold text-base text-zinc-900 mb-1.5">Pomodoro Focus</h3>
@@ -334,6 +343,39 @@ const Login = () => {
                   ? "Start managing tasks with code snippets and GitHub sync"
                   : "Access your boards, active sprints, and focus metrics"}
               </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 border border-zinc-200/80 mb-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRegister(false);
+                  setError("");
+                  setSuccess("");
+                }}
+                className={`py-1.5 rounded-lg text-xs font-medium transition ${
+                  !isRegister
+                    ? "bg-white text-zinc-900 shadow-xs"
+                    : "text-zinc-500 hover:text-zinc-900"
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRegister(true);
+                  setError("");
+                  setSuccess("");
+                }}
+                className={`py-1.5 rounded-lg text-xs font-medium transition ${
+                  isRegister
+                    ? "bg-white text-zinc-900 shadow-xs"
+                    : "text-zinc-500 hover:text-zinc-900"
+                }`}
+              >
+                Sign Up
+              </button>
             </div>
 
             {error && (
@@ -439,15 +481,15 @@ const Login = () => {
         </section>
       </main>
 
-      {/* Auth Modal (Triggered by 'Get a demo' / 'Start a trial') */}
+      {/* Auth Modal */}
       {showAuthModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+          className="modal-backdrop fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowAuthModal(false);
           }}
         >
-          <div className="w-full max-w-sm bg-white border border-zinc-200 rounded-2xl p-6 shadow-2xl relative">
+          <div className="modal-panel w-full max-w-sm bg-white border border-zinc-200 rounded-2xl p-6 relative">
             <button
               type="button"
               onClick={() => setShowAuthModal(false)}
@@ -469,6 +511,39 @@ const Login = () => {
                   ? "Start managing tasks with code snippets and GitHub sync"
                   : "Access your boards and active sprints"}
               </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 border border-zinc-200/80 mb-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRegister(false);
+                  setError("");
+                  setSuccess("");
+                }}
+                className={`py-1.5 rounded-lg text-xs font-medium transition ${
+                  !isRegister
+                    ? "bg-white text-zinc-900 shadow-xs"
+                    : "text-zinc-500 hover:text-zinc-900"
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRegister(true);
+                  setError("");
+                  setSuccess("");
+                }}
+                className={`py-1.5 rounded-lg text-xs font-medium transition ${
+                  isRegister
+                    ? "bg-white text-zinc-900 shadow-xs"
+                    : "text-zinc-500 hover:text-zinc-900"
+                }`}
+              >
+                Sign Up
+              </button>
             </div>
 
             {error && (

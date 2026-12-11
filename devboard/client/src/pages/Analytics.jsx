@@ -113,7 +113,7 @@ const Analytics = () => {
 
           <Link
             to="/"
-            className="self-start sm:self-center px-4 py-2 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-800 transition shadow-xs font-mono-code"
+            className="btn-tactile self-start sm:self-center px-4 py-2 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-800 shadow-xs hover:shadow-sm font-mono-code"
           >
             ← Back to Board
           </Link>
@@ -133,27 +133,27 @@ const Analytics = () => {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="p-3.5 rounded-xl bg-white border border-zinc-200 shadow-xs">
+            <div className="surface-3d p-3.5 rounded-xl bg-white border border-zinc-200">
               <span className="text-[10px] text-zinc-500 uppercase font-mono-code">CPU Usage</span>
               <p className="text-xs font-mono-code text-zinc-900 font-semibold mt-1">0.201 cores</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-white border border-zinc-200 shadow-xs">
+            <div className="surface-3d p-3.5 rounded-xl bg-white border border-zinc-200">
               <span className="text-[10px] text-zinc-500 uppercase font-mono-code">RAM Usage</span>
               <p className="text-xs font-mono-code text-emerald-600 font-semibold mt-1">0.903/32 GiB (3%)</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-white border border-zinc-200 shadow-xs">
+            <div className="surface-3d p-3.5 rounded-xl bg-white border border-zinc-200">
               <span className="text-[10px] text-zinc-500 uppercase font-mono-code">Host CPU</span>
               <p className="text-xs font-mono-code text-emerald-600 font-semibold mt-1">6.87/64 (11%)</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-white border border-zinc-200 shadow-xs">
+            <div className="surface-3d p-3.5 rounded-xl bg-white border border-zinc-200">
               <span className="text-[10px] text-zinc-500 uppercase font-mono-code">Swap Usage</span>
               <p className="text-xs font-mono-code text-zinc-900 font-semibold mt-1">4.6/8.0 GiB</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-white border border-zinc-200 shadow-xs">
+            <div className="surface-3d p-3.5 rounded-xl bg-white border border-zinc-200">
               <span className="text-[10px] text-zinc-500 uppercase font-mono-code">Load Average</span>
               <p className="text-xs font-mono-code text-zinc-900 font-semibold mt-1">0.08</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-white border border-zinc-200 shadow-xs">
+            <div className="surface-3d p-3.5 rounded-xl bg-white border border-zinc-200">
               <span className="text-[10px] text-zinc-500 uppercase font-mono-code">Disk Storage</span>
               <p className="text-xs font-mono-code text-zinc-900 font-semibold mt-1">2597/3050 GiB</p>
             </div>
@@ -162,7 +162,7 @@ const Analytics = () => {
 
         {/* High-Level Overview Metrics */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <div className="p-6 rounded-2xl border border-zinc-200 bg-white shadow-xs">
+          <div className="surface-3d p-6 rounded-2xl border border-zinc-200 bg-white">
             <span className="text-xs font-mono-code text-zinc-500">Total Completed Tasks</span>
             <div className="flex items-baseline gap-2 mt-2">
               <span className="text-3xl font-bold text-zinc-900 font-mono-code">{completedTasks.length}</span>
@@ -170,7 +170,7 @@ const Analytics = () => {
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl border border-zinc-200 bg-white shadow-xs">
+          <div className="surface-3d p-6 rounded-2xl border border-zinc-200 bg-white">
             <span className="text-xs font-mono-code text-zinc-500">Active Board Load</span>
             <div className="flex items-baseline gap-2 mt-2">
               <span className="text-3xl font-bold text-zinc-900 font-mono-code">{allTasks.length - completedTasks.length}</span>
@@ -178,7 +178,7 @@ const Analytics = () => {
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl border border-zinc-200 bg-white shadow-xs">
+          <div className="surface-3d p-6 rounded-2xl border border-zinc-200 bg-white">
             <span className="text-xs font-mono-code text-zinc-500">Active Developer Workspaces</span>
             <div className="flex items-center gap-2 mt-3">
               <div className="flex items-center gap-1.5">

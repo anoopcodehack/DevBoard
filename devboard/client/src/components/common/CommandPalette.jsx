@@ -101,7 +101,7 @@ const CommandPalette = ({ open, onClose, actions, tasks, onSelectTask }) => {
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-start justify-center z-[60] p-4 pt-[15vh]"
+      className="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start justify-center z-[60] p-4 pt-[15vh]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -110,7 +110,7 @@ const CommandPalette = ({ open, onClose, actions, tasks, onSelectTask }) => {
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="bg-white border border-zinc-200 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden"
+        className="modal-panel bg-white border border-zinc-200 rounded-xl w-full max-w-lg overflow-hidden"
       >
         <div className="flex items-center gap-2 px-4 py-3 border-b border-zinc-200">
           <SearchIcon className="w-4 h-4 text-zinc-400 shrink-0" />

@@ -755,12 +755,12 @@ ${task.snippets
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      className="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
     >
-      <div className="bg-white border border-zinc-200 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden text-zinc-900">
+      <div className="modal-panel bg-white border border-zinc-200 rounded-xl w-full max-w-lg overflow-hidden text-zinc-900">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50">
           <div className="flex items-center gap-2">
             <h2 className="font-semibold text-zinc-900 text-sm font-mono-code">
@@ -1701,7 +1701,7 @@ ${task.snippets
               disabled={
                 loading || !form.title.trim() || isDuplicate || invalidSessionUrl
               }
-              className="shrink-0 whitespace-nowrap px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white rounded-lg font-medium transition disabled:opacity-40 shadow-sm shadow-blue-500/20 font-mono-code"
+              className="btn-tactile shrink-0 whitespace-nowrap px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-medium disabled:opacity-40 shadow-sm shadow-blue-500/20 font-mono-code"
             >
               {loading
                 ? "Saving..."

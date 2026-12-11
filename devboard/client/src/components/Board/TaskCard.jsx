@@ -288,9 +288,12 @@ const TaskCard = ({
               ? { borderLeftColor: task.labelColor }
               : {}),
           }}
-          className={`card group bg-white hover:bg-zinc-50/90 border border-zinc-200/90 hover:border-zinc-300 rounded-xl p-3.5 cursor-pointer transition-all duration-150 relative select-none shadow-sm hover:shadow-md outline-none focus-visible:ring-2 focus-visible:ring-zinc-400
+          className={`card group bg-white hover:bg-white border border-zinc-200/90 hover:border-zinc-300 rounded-xl p-3.5 cursor-pointer relative select-none outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40
+            transition-[box-shadow,border-color,background-color] duration-200 ease-out
             border-l-[3.5px] ${task.labelColor ? "" : STATUS_INDICATORS[task.status] || "border-l-zinc-300"}
-            ${snapshot.isDragging ? "shadow-2xl shadow-blue-500/20 border-blue-400 scale-[1.02]" : ""}
+            ${snapshot.isDragging
+              ? "shadow-[0_22px_40px_-10px_rgba(15,23,42,0.22),0_4px_12px_-2px_rgba(37,99,235,0.18)] border-blue-400 ring-2 ring-blue-500/20"
+              : "shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_10px_-3px_rgba(15,23,42,0.05)] hover:shadow-[0_10px_24px_-6px_rgba(15,23,42,0.11),0_2px_6px_-1px_rgba(15,23,42,0.05)]"}
             ${isOverdue ? "!border-rose-400 !border-l-rose-500" : ""}
             ${selected ? "ring-2 ring-black" : ""}
             ${isFlipping ? "card-flip" : ""}`}
@@ -674,7 +677,7 @@ const TaskCard = ({
               onClick={(e) => e.stopPropagation()}
               onContextMenu={(e) => e.preventDefault()}
               style={{ top: contextMenu.y, left: contextMenu.x }}
-              className="fixed z-50 w-36 py-1 bg-white border border-zinc-200 rounded-lg shadow-xl text-xs font-sans"
+              className="popover-in fixed z-50 w-36 py-1 bg-white border border-zinc-200 rounded-lg shadow-xl text-xs font-sans"
             >
               <button
                 onClick={(e) => {

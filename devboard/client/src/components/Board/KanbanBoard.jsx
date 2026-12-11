@@ -261,7 +261,7 @@ const KanbanBoard = ({
     <>
       {showinput && (
         <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          className="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
           onClick={handleCancel}
           onKeyDown={(e) => {
             if (e.key === "Escape") handleCancel();
@@ -269,7 +269,7 @@ const KanbanBoard = ({
           }}
         >
           <div
-            className="flex flex-col bg-white border border-zinc-200 rounded-xl p-5 w-full max-w-sm shadow-2xl"
+            className="modal-panel flex flex-col bg-white border border-zinc-200 rounded-xl p-5 w-full max-w-sm"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
@@ -383,7 +383,7 @@ const KanbanBoard = ({
                 <button
                   type="button"
                   onClick={() => setShowinput(true)}
-                  className="w-full py-2.5 px-3 border border-dashed border-zinc-300 hover:border-zinc-400 bg-white/70 hover:bg-white rounded-xl text-xs font-mono-code text-zinc-600 hover:text-zinc-900 transition flex items-center justify-center gap-1.5"
+                  className="btn-tactile w-full py-2.5 px-3 border border-dashed border-zinc-300 hover:border-zinc-400 bg-white/70 hover:bg-white hover:shadow-sm rounded-xl text-xs font-mono-code text-zinc-600 hover:text-zinc-900 flex items-center justify-center gap-1.5"
                 >
                   <PlusIcon className="w-3.5 h-3.5" />
                   <span>New Column</span>
