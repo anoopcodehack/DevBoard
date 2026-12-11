@@ -651,9 +651,14 @@ ${task.snippets
   const handleSave = async () => {
     if (!form.title.trim()) return;
     setLoading(true);
-    await onSave(buildPayload());
-    setLoading(false);
-    onClose();
+    try {
+      await onSave(buildPayload());
+      onClose();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || "Failed to save task");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleReassign = async (member) => {

@@ -44,9 +44,33 @@ router.post('/complexity', protect, async (req, res) => {
     });
   }
 
+  const prompt = `Rate the complexity of this development task from 1 to 10. Reply only with JSON in this exact shape: {"score": 7, "reason": "one concise line"}.\n\nTitle: ${title.trim()}\nDescription: ${description.trim() || 'None provided'}`;
+
   if (!process.env.ANTHROPIC_API_KEY) {
-    console.error('Complexity analysis is unavailable: ANTHROPIC_API_KEY is not configured.');
-    return res.status(503).json({ error: 'Complexity analysis is not configured.' });
+    if (!process.env.GEMINI_API_KEY) {
+      console.error('Complexity analysis is unavailable: neither ANTHROPIC_API_KEY nor GEMINI_API_KEY is configured.');
+      return res.status(503).json({ error: 'Complexity analysis is not configured.' });
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+      });
+      const text = response.text;
+      if (typeof text !== 'string') {
+        throw new Error('Gemini returned no text content');
+      }
+      return res.status(200).json(normalizeComplexity(text));
+    } catch (error) {
+      console.error('Error analyzing task complexity with Gemini:', error.message);
+      const isInvalidKey = /API_KEY_INVALID|API key not valid/i.test(error.message || '');
+      return res.status(isInvalidKey ? 503 : 502).json({
+        error: isInvalidKey
+          ? 'Gemini API key is invalid. Update GEMINI_API_KEY in server/.env.'
+          : 'Complexity analysis is temporarily unavailable.',
+      });
+    }
   }
 
   try {
@@ -63,7 +87,7 @@ router.post('/complexity', protect, async (req, res) => {
         messages: [
           {
             role: 'user',
-            content: `Rate the complexity of this development task from 1 to 10. Reply only with JSON in this exact shape: {"score": 7, "reason": "one concise line"}.\n\nTitle: ${title.trim()}\nDescription: ${description.trim() || 'None provided'}`,
+            content: prompt,
           },
         ],
       }),
@@ -107,7 +131,12 @@ router.post('/generate-description', async (req, res) => {
     return res.status(200).json({ description });
   } catch (error) {
     console.error('Error generating description with AI:', error);
-    return res.status(500).json({ error: 'Failed to generate task description.' });
+    const isInvalidKey = /API_KEY_INVALID|API key not valid/i.test(error?.message || '');
+    return res.status(isInvalidKey ? 503 : 500).json({
+      error: isInvalidKey
+        ? 'Gemini API key is invalid. Update GEMINI_API_KEY in server/.env.'
+        : 'Failed to generate task description.',
+    });
   }
 });
 
@@ -160,7 +189,12 @@ suggestedTags = suggestedTags
   return res.status(200).json({tags:suggestedTags});
 }catch(err){
   console.error('Error generating tags with AI:',err);
-  return res.status(500).json({error:'Failed to generate tag suggestions'})
+  const isInvalidKey = /API_KEY_INVALID|API key not valid/i.test(err?.message || '');
+  return res.status(isInvalidKey ? 503 : 500).json({
+    error: isInvalidKey
+      ? 'Gemini API key is invalid. Update GEMINI_API_KEY in server/.env.'
+      : 'Failed to generate tag suggestions',
+  });
 }
 
 })

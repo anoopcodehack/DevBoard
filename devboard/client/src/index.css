@@ -219,6 +219,45 @@ body {
   }
 }
 
+@keyframes letterFall {
+  0% {
+    opacity: 0;
+    transform: translateY(-68px) rotateX(36deg) scale(0.88);
+    filter: blur(4px);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(4px) rotateX(-4deg) scale(1.02);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes loaderBar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.letter-fall {
+  display: inline-block;
+  opacity: 0;
+  transform-origin: center bottom;
+  animation: letterFall 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.loader-bar {
+  transform-origin: left center;
+  animation: loaderBar 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .modal-backdrop {
   animation: backdropIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -281,8 +320,12 @@ body {
   .popover-in,
   .fade-up,
   .card-flip,
-  .ticker-item {
+  .ticker-item,
+  .letter-fall,
+  .loader-bar {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 
   .surface-3d,

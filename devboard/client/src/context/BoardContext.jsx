@@ -73,12 +73,17 @@ export const BoardProvider = ({ children }) => {
   const [error, setError] = useState(null);
   const [activeTag, setActiveTag] = useState(null);
 
-  // Require explicit login or "Instant Demo Access" on /login first
+  // Require real authenticated user (clear any stale mock-token session)
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem("devboard_user");
     if (!saved) return null;
     try {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      if (!parsed || parsed.token === "mock-token") {
+        localStorage.removeItem("devboard_user");
+        return null;
+      }
+      return parsed;
     } catch {
       return null;
     }
@@ -109,6 +114,10 @@ export const BoardProvider = ({ children }) => {
       const { data } = await axios.get("/api/v1/tasks", authHeaders());
       setAllTasks(data);
     } catch (err) {
+      if (err.response?.status === 401) {
+        logout();
+        return;
+      }
       console.warn("Using offline mock tasks since backend server is down.");
     } finally {
       setLoading(false);
@@ -314,6 +323,15 @@ export const BoardProvider = ({ children }) => {
     localStorage.setItem("devboard_user", JSON.stringify(formattedUser));
   };
 
+  const updateUser = (updates) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...updates };
+      localStorage.setItem("devboard_user", JSON.stringify(next));
+      return next;
+    });
+  };
+
   const logout = () => {
     setUser(null);
     localStorage.removeItem("devboard_user");
@@ -397,6 +415,7 @@ export const BoardProvider = ({ children }) => {
         deleteTask,
         addSnippet,
         login,
+        updateUser,
         logout,
         logoutAll,
         fetchTasks,
