@@ -1088,21 +1088,49 @@ ${task.snippets
               onChange={(e) => setForm({ ...form, status: e.target.value })}
               className="flex-1 bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             >
-              {[
-                ["backlog", "Backlog"],
-                ["inprogress", "In Progress"],
-                ["review", "Review"],
-                ["done", "Done"],
-              ].map(([value, label]) => {
-                // The column the task already sits in stays selectable
-                const full = value !== task?.status && isColumnFull(allTasks, value);
-                return (
-                  <option key={value} value={value} disabled={full}>
-                    {label}
-                    {full ? ` (full, ${columnLimit(value)}/${columnLimit(value)})` : ""}
-                  </option>
-                );
-              })}
+              {(() => {
+                const baseColumns = [
+                  ["backlog", "Backlog"],
+                  ["inprogress", "In Progress"],
+                  ["review", "Review"],
+                  ["done", "Done"],
+                ];
+                let customCols = [];
+                try {
+                  const saved = JSON.parse(localStorage.getItem("columns") || "[]");
+                  if (Array.isArray(saved)) {
+                    customCols = saved.filter(
+                      (c) => !baseColumns.some(([val]) => val === c),
+                    );
+                  }
+                } catch {
+                  // ignore
+                }
+                if (
+                  form.status &&
+                  !baseColumns.some(([val]) => val === form.status) &&
+                  !customCols.includes(form.status)
+                ) {
+                  customCols.push(form.status);
+                }
+                const allOptions = [
+                  ...baseColumns,
+                  ...customCols.map((c) => [c, c]),
+                ];
+                return allOptions.map(([value, label]) => {
+                  // The column the task already sits in stays selectable
+                  const full =
+                    value !== task?.status && isColumnFull(allTasks, value);
+                  return (
+                    <option key={value} value={value} disabled={full}>
+                      {label}
+                      {full
+                        ? ` (full, ${columnLimit(value)}/${columnLimit(value)})`
+                        : ""}
+                    </option>
+                  );
+                });
+              })()}
             </select>
 
             <div className="flex-1">

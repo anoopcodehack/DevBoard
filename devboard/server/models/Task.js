@@ -12,13 +12,15 @@ const taskSchema = new mongoose.Schema(
     notes: { type: String, default: "" },
     status: {
       type: String,
-      enum: ["backlog", "inprogress", "review", "done"],
+      trim: true,
+      lowercase: true,
       default: "backlog",
     },
     // Column the task was in before its last status change
     previousStatus: {
       type: String,
-      enum: ["backlog", "inprogress", "review", "done", null],
+      trim: true,
+      lowercase: true,
       default: null,
     },
     priority: {

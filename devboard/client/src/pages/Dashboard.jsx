@@ -962,9 +962,14 @@ const Dashboard = () => {
   };
 
   const handleClearDone = async () => {
-    if (window.confirm("Archive all completed tasks?")) {
-      const doneTasks = tasks.filter((t) => t.status === "done");
+    const doneTasks = tasks.filter((t) => t.status === "done");
+    if (doneTasks.length === 0) {
+      toast.info("No completed tasks to archive");
+      return;
+    }
+    if (window.confirm(`Archive all ${doneTasks.length} completed tasks?`)) {
       await Promise.all(doneTasks.map((t) => deleteTask(t._id)));
+      toast.success(`Archived ${doneTasks.length} completed tasks`);
     }
   };
 
