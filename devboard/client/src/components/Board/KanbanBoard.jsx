@@ -125,7 +125,7 @@ const KanbanBoard = ({
     (col) => getTasksByStatus(col).length === 0
   );
 
-  const totalTasks = tasks.length;
+  const totalTasks = allTasks.length;
 
   const playDoneSound = () => {
     const AudioContextClass =

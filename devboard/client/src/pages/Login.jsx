@@ -95,7 +95,7 @@ const Login = () => {
         navigate("/", { replace: true });
       }
     } catch (err) {
-      if (!err.response || err.response.status >= 502) {
+      if (!err.response || err.response.status >= 502 || (err.response.status === 500 && !err.response.data?.message && !err.response.data?.error)) {
         setError(
           "Cannot reach the backend server. Make sure the server is running (`npm run dev`)."
         );

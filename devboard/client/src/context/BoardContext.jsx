@@ -173,6 +173,8 @@ export const BoardProvider = ({ children }) => {
     }
   }, [allTasks, user]);
 
+  const authKey = user?.token || "";
+
   useEffect(() => {
     if (user && user.token !== "mock-token") {
       fetchTasks();
@@ -185,7 +187,7 @@ export const BoardProvider = ({ children }) => {
       setLoading(false);
       setActiveSprint(null);
     }
-  }, [user]);
+  }, [authKey]);
 
   // Real-time board sync via Socket.IO
   useEffect(() => {
