@@ -488,7 +488,11 @@ const TaskModal = ({
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to generate description.");
+        const msg =
+          typeof data?.error === "string"
+            ? data.error
+            : data?.error?.message || data?.message;
+        throw new Error(msg || "Failed to generate description.");
       }
 
       setForm((prev) => ({
@@ -525,7 +529,11 @@ const TaskModal = ({
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to analyze task complexity.");
+        const msg =
+          typeof data?.error === "string"
+            ? data.error
+            : data?.error?.message || data?.message;
+        throw new Error(msg || "Failed to analyze task complexity.");
       }
 
       if (requestId === complexityRequestId.current) {

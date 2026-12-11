@@ -95,15 +95,31 @@ const Login = () => {
         navigate("/", { replace: true });
       }
     } catch (err) {
-      if (!err.response || err.response.status >= 502 || (err.response.status === 500 && !err.response.data?.message && !err.response.data?.error)) {
+      const apiErr = err.response?.data;
+      const rawMessage =
+        typeof apiErr?.message === "string"
+          ? apiErr.message
+          : typeof apiErr?.error === "string"
+            ? apiErr.error
+            : typeof apiErr?.error?.message === "string"
+              ? apiErr.error.message
+              : "";
+
+      if (
+        !err.response ||
+        err.response.status >= 502 ||
+        (err.response.status === 500 && !rawMessage)
+      ) {
         setError(
           "Cannot reach the backend server. Make sure the server is running (`npm run dev`)."
         );
+      } else if (err.response.status === 404) {
+        setError(
+          "Backend API not found (404). Deploy devboard/server and set VITE_API_URL on Vercel."
+        );
       } else {
         setError(
-          err.response?.data?.message ||
-            err.response?.data?.error ||
-            "Authentication failed. Please verify credentials."
+          rawMessage || "Authentication failed. Please verify credentials."
         );
       }
     } finally {
