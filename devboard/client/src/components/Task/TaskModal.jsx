@@ -1474,26 +1474,43 @@ ${task.snippets
               <span className="text-xs text-[var(--text-secondary)]">
                 {"</>"} Code Snippet
               </span>
-              <select
-                value={snippetLang}
-                onChange={(e) => setSnippetLang(e.target.value)}
-                className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded text-xs text-[var(--text-secondary)] px-2 py-1 focus:outline-none"
-              >
-                {[
-                  "javascript",
-                  "typescript",
-                  "python",
-                  "bash",
-                  "sql",
-                  "json",
-                  "css",
-                  "html",
-                ].map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2">
+                {snippetCode && (
+                  <>
+                    <span className="text-xs text-[var(--text-muted)]">
+                      {snippetCode.split("\n").length}{" "}
+                      {snippetCode.split("\n").length === 1 ? "line" : "lines"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSnippetCode("")}
+                      className="text-xs text-rose-400 hover:text-rose-300 transition"
+                    >
+                      Clear
+                    </button>
+                  </>
+                )}
+                <select
+                  value={snippetLang}
+                  onChange={(e) => setSnippetLang(e.target.value)}
+                  className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded text-xs text-[var(--text-secondary)] px-2 py-1 focus:outline-none"
+                >
+                  {[
+                    "javascript",
+                    "typescript",
+                    "python",
+                    "bash",
+                    "sql",
+                    "json",
+                    "css",
+                    "html",
+                  ].map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <textarea
               placeholder="// paste your code snippet here..."
