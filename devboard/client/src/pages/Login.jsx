@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useBoard } from "../context/BoardContext";
+import { useGithubStars } from "../hooks/useGithubStars";
 import {
   LogoIcon,
   GithubIcon,
@@ -17,14 +18,18 @@ import {
 } from "../components/common/Icons";
 
 const Login = () => {
-  const { login } = useBoard();
+  const { user, login } = useBoard();
+  const { stars, loading: starsLoading } = useGithubStars();
   const navigate = useNavigate();
   const [fade, setFade] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   useEffect(() => {
     document.title = "DevBoard — Developer Kanban & Workspaces";
-  }, []);
+    if (user) {
+      navigate("/", { replace: true });
+    }
+  }, [user, navigate]);
 
   const [isRegister, setIsRegister] = useState(false);
   const [form, setForm] = useState({
@@ -137,12 +142,16 @@ const Login = () => {
 
             {/* Nav links (DevBoard's real project features) */}
             <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-600">
-              <a href="#board" className="hover:text-black transition">Solutions</a>
-              <a href="#snippets" className="hover:text-black transition">Docs</a>
-              <a href="#sync" className="hover:text-black transition">Industries</a>
-              <a href="#pomodoro" className="hover:text-black transition">Resources</a>
-              <a href="#auth" className="hover:text-black transition">Pricing</a>
-              <a href="#community" className="hover:text-black transition">Community</a>
+              <a href="#features" className="hover:text-black transition">Features</a>
+              <a href="#auth" className="hover:text-black transition">Sign In</a>
+              <a
+                href="https://github.com/anoopcodehack/DevBoard"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-black transition"
+              >
+                GitHub
+              </a>
             </nav>
           </div>
 
@@ -157,25 +166,28 @@ const Login = () => {
               title="GitHub Star Count"
             >
               <GithubIcon className="w-3.5 h-3.5" />
-              <span className="font-semibold">129.7K</span>
+              {!starsLoading && stars !== null && (
+                <span className="font-semibold">{stars}</span>
+              )}
+              <span>Star</span>
             </a>
 
-            {/* Install Pill */}
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              className="px-4 py-1.5 rounded-full text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 transition"
-            >
-              Install
-            </button>
-
-            {/* Get a Demo / Sign In Pill */}
+            {/* Sign In Pill */}
             <button
               type="button"
               onClick={() => setShowAuthModal(true)}
               className="px-4 py-1.5 rounded-full text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 transition"
             >
-              Get a demo
+              Sign In
+            </button>
+
+            {/* Instant Demo Pill */}
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              className="px-4 py-1.5 rounded-full text-xs font-medium text-white bg-black hover:bg-zinc-800 border border-black transition"
+            >
+              Try Demo
             </button>
           </div>
         </div>
@@ -202,33 +214,33 @@ const Login = () => {
               href="#auth"
               className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium text-zinc-800 bg-white/80 hover:bg-white backdrop-blur-md border border-white/80 shadow-xs transition"
             >
-              <span>Live webinar: Building Autonomous Agent Workflows You Can Trust, Dec 15</span>
+              <span>Open-source MERN Kanban with Code Snippets, GitHub Sync & Pomodoro</span>
               <ArrowUpRightIcon className="w-3.5 h-3.5 text-zinc-600" />
             </a>
           </div>
 
-          {/* Giant Hero Headline (Exact Typography Rhythm from Screenshot) */}
+          {/* Giant Hero Headline */}
           <h1 className="relative z-10 text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight text-zinc-950 leading-[1.08] mb-6 max-w-3xl">
-            Your developers have guardrails.
+            Ship code,
             <br />
-            Your AI doesn’t.
+            not status meetings.
           </h1>
 
           {/* Subheader */}
           <p className="relative z-10 text-base sm:text-lg md:text-xl text-zinc-800/90 font-normal leading-relaxed max-w-xl mb-10">
-            Safely run your favorite AI, agents, and enterprise development on your own infrastructure.
+            Track tasks, attach syntax-highlighted snippets, import GitHub issues, and stay in flow with a built-in Pomodoro timer.
           </p>
 
-          {/* Hero Action Pill Buttons (Exact Match to Screenshot) */}
+          {/* Hero Action Pill Buttons */}
           <div className="relative z-10 flex flex-wrap items-center gap-3">
-            {/* Black Pill with Square Icon */}
+            {/* Black Pill */}
             <button
               type="button"
               onClick={handleDemoLogin}
-              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-medium text-white bg-black hover:bg-zinc-850 active:bg-zinc-900 transition shadow-md shadow-black/20"
+              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-medium text-white bg-black hover:bg-zinc-800 active:bg-zinc-900 transition shadow-md shadow-black/20"
             >
-              <span className="w-2.5 h-2.5 bg-white inline-block" />
-              <span>Install DevBoard</span>
+              <TerminalIcon className="w-4 h-4" />
+              <span>Launch Demo Board →</span>
             </button>
 
             {/* White Pill Button */}
@@ -237,13 +249,13 @@ const Login = () => {
               onClick={() => setShowAuthModal(true)}
               className="px-6 py-3 rounded-full text-sm font-medium text-zinc-900 bg-white hover:bg-zinc-50 active:bg-zinc-100 border border-white/80 transition shadow-sm"
             >
-              Start a trial
+              Sign In / Create Account
             </button>
           </div>
         </div>
 
         {/* DevBoard Core Features (Clean, Crisp Light Theme, NOT FULL BLACK!) */}
-        <section className="mt-16 sm:mt-24">
+        <section id="features" className="mt-16 sm:mt-24">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs font-mono-code uppercase tracking-wider text-blue-600 font-semibold bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-full">
               Open Source Developer Workspace

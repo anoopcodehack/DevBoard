@@ -35,18 +35,18 @@ const snippetTheme = {
 const PRIORITY_BADGES = {
   high: {
     label: "P0 High",
-    classes: "bg-rose-500/10 text-rose-400 border-rose-500/30",
-    dot: "bg-rose-400",
+    classes: "bg-rose-50 text-rose-700 border-rose-200",
+    dot: "bg-rose-500",
   },
   medium: {
     label: "P1 Med",
-    classes: "bg-amber-500/10 text-amber-400 border-amber-500/30",
-    dot: "bg-amber-400",
+    classes: "bg-amber-50 text-amber-800 border-amber-200",
+    dot: "bg-amber-500",
   },
   low: {
     label: "P2 Low",
-    classes: "bg-zinc-800 text-zinc-400 border-zinc-700/60",
-    dot: "bg-zinc-400",
+    classes: "bg-zinc-100 text-zinc-700 border-zinc-200",
+    dot: "bg-zinc-500",
   },
 };
 
@@ -127,6 +127,7 @@ const TaskCard = ({
   const [wrapLines, setWrapLines] = useState(false);
   const [showLineNumbers, setShowLineNumbers] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [snippetCopied, setSnippetCopied] = useState(false);
   const [contextMenu, setContextMenu] = useState(null);
   const cardRef = useRef(null);
   const { activeTag, setActiveTag, updateTask, deleteTask, addTask, searchQuery } = useBoard();
@@ -320,10 +321,10 @@ const TaskCard = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1 text-[10px] font-mono-code text-zinc-400 hover:text-zinc-200 bg-zinc-800/60 hover:bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700/50 transition"
+                  className="inline-flex items-center gap-1 text-[10px] font-mono-code text-zinc-700 hover:text-black bg-zinc-100 hover:bg-zinc-200 px-1.5 py-0.5 rounded border border-zinc-200 transition"
                   title="View GitHub Issue"
                 >
-                  <GithubIcon className="w-3 h-3 text-zinc-400" />
+                  <GithubIcon className="w-3 h-3 text-zinc-600" />
                   <span>#{task.githubIssueNumber}</span>
                 </a>
               )}
@@ -336,7 +337,7 @@ const TaskCard = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="text-[10px] text-blue-400 hover:text-blue-300 inline-flex items-center gap-1"
+                    className="text-[10px] text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 font-medium"
                   >
                     <UsersIcon className="w-3 h-3" />
                     <span>Join session →</span>
@@ -345,14 +346,14 @@ const TaskCard = ({
 
               {/* Pinned Indicator */}
               {pinned && (
-                <span className="text-[10px] font-mono-code text-blue-400 bg-blue-500/10 border border-blue-500/30 px-1 py-0.5 rounded flex items-center gap-0.5">
+                <span className="text-[10px] font-mono-code text-blue-700 bg-blue-50 border border-blue-200 px-1 py-0.5 rounded flex items-center gap-0.5">
                   <PinIcon className="w-2.5 h-2.5" fill="currentColor" />
                   <span>pin</span>
                 </span>
               )}
 
               {isOverdue && (
-                <span className="text-[10px] font-mono-code text-rose-400 bg-rose-500/10 border border-rose-500/30 px-1 py-0.5 rounded font-medium">
+                <span className="text-[10px] font-mono-code text-rose-700 bg-rose-50 border border-rose-200 px-1 py-0.5 rounded font-medium">
                   overdue
                 </span>
               )}
@@ -364,9 +365,9 @@ const TaskCard = ({
                 type="button"
                 onClick={handleCopy}
                 title={copied ? "Copied title" : "Copy title"}
-                className="p-1 rounded text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition"
+                className="p-1 rounded text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition"
               >
-                {copied ? <CheckIcon className="w-3 h-3 text-emerald-400" /> : <CopyIcon className="w-3 h-3" />}
+                {copied ? <CheckIcon className="w-3 h-3 text-emerald-600" /> : <CopyIcon className="w-3 h-3" />}
               </button>
 
               <button
@@ -376,7 +377,7 @@ const TaskCard = ({
                   onPin(task._id);
                 }}
                 title={pinned ? "Unpin task" : "Pin task"}
-                className={`p-1 rounded transition ${pinned ? "text-blue-400" : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800"}`}
+                className={`p-1 rounded transition ${pinned ? "text-blue-600" : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"}`}
               >
                 <PinIcon className="w-3 h-3" fill={pinned ? "currentColor" : "none"} />
               </button>
@@ -520,10 +521,12 @@ const TaskCard = ({
                         onClick={() => {
                           const code = task.snippets[selectedSnippet]?.code || "";
                           navigator.clipboard.writeText(code);
+                          setSnippetCopied(true);
+                          setTimeout(() => setSnippetCopied(false), 1500);
                         }}
-                        className="px-1.5 py-0.5 rounded text-[9px] text-zinc-400 hover:text-zinc-200 bg-zinc-800/60 hover:bg-zinc-800 transition"
+                        className="px-1.5 py-0.5 rounded text-[9px] text-zinc-300 hover:text-white bg-zinc-800/80 hover:bg-zinc-700 transition"
                       >
-                        copy
+                        {snippetCopied ? "copied!" : "copy"}
                       </button>
                     </div>
                   </div>
@@ -569,15 +572,15 @@ const TaskCard = ({
           )}
 
           {/* Footer Bar: Timer, Estimates, Assignee, Actions */}
-          <div className="flex items-center justify-between pt-1.5 mt-1 border-t border-zinc-800/60 text-[10px] font-mono-code text-zinc-500">
+          <div className="flex items-center justify-between pt-2 mt-1 border-t border-zinc-100 text-[10px] font-mono-code text-zinc-500">
             <div className="flex items-center gap-2.5">
               {/* Lightweight active timer */}
               <button
                 type="button"
                 onClick={toggleTimer}
                 title={tracking ? "Pause time tracker" : "Start time tracker"}
-                className={`inline-flex items-center gap-1 transition-colors px-1 py-0.5 rounded hover:bg-zinc-800 ${
-                  tracking ? "text-emerald-400 font-semibold animate-pulse" : "text-zinc-400 hover:text-zinc-200"
+                className={`inline-flex items-center gap-1 transition-colors px-1.5 py-0.5 rounded hover:bg-zinc-100 ${
+                  tracking ? "text-emerald-600 font-semibold animate-pulse" : "text-zinc-600 hover:text-zinc-900"
                 }`}
               >
                 {tracking ? <PauseIcon className="w-2.5 h-2.5" /> : <PlayIcon className="w-2.5 h-2.5" />}
@@ -658,7 +661,7 @@ const TaskCard = ({
                   onSelect(task);
                 }}
                 title="Edit task details"
-                className="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded transition"
+                className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded transition"
               >
                 <EditIcon className="w-3 h-3" />
               </button>
@@ -671,7 +674,7 @@ const TaskCard = ({
               onClick={(e) => e.stopPropagation()}
               onContextMenu={(e) => e.preventDefault()}
               style={{ top: contextMenu.y, left: contextMenu.x }}
-              className="fixed z-50 w-36 py-1 bg-[#15161e] border border-zinc-700/80 rounded-lg shadow-2xl text-xs font-sans"
+              className="fixed z-50 w-36 py-1 bg-white border border-zinc-200 rounded-lg shadow-xl text-xs font-sans"
             >
               <button
                 onClick={(e) => {
@@ -679,9 +682,9 @@ const TaskCard = ({
                   closeContextMenu();
                   onSelect(task);
                 }}
-                className="w-full px-3 py-1.5 text-left text-zinc-200 hover:bg-zinc-800/80 flex items-center gap-2 transition"
+                className="w-full px-3 py-1.5 text-left text-zinc-800 hover:bg-zinc-100 flex items-center gap-2 transition"
               >
-                <EditIcon className="w-3.5 h-3.5 text-zinc-400" />
+                <EditIcon className="w-3.5 h-3.5 text-zinc-500" />
                 <span>Edit</span>
               </button>
 
@@ -690,13 +693,13 @@ const TaskCard = ({
                   e.stopPropagation();
                   handleDuplicate();
                 }}
-                className="w-full px-3 py-1.5 text-left text-zinc-200 hover:bg-zinc-800/80 flex items-center gap-2 transition"
+                className="w-full px-3 py-1.5 text-left text-zinc-800 hover:bg-zinc-100 flex items-center gap-2 transition"
               >
-                <CopyIcon className="w-3.5 h-3.5 text-zinc-400" />
+                <CopyIcon className="w-3.5 h-3.5 text-zinc-500" />
                 <span>Duplicate</span>
               </button>
 
-              <div className="my-1 border-t border-zinc-800" />
+              <div className="my-1 border-t border-zinc-100" />
 
               <button
                 onClick={(e) => {
@@ -706,9 +709,9 @@ const TaskCard = ({
                     console.error("Failed to delete task:", err)
                   );
                 }}
-                className="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 transition"
+                className="w-full px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2 transition"
               >
-                <TrashIcon className="w-3.5 h-3.5 text-rose-400" />
+                <TrashIcon className="w-3.5 h-3.5 text-rose-500" />
                 <span>Delete</span>
               </button>
             </div>

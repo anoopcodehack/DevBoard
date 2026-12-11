@@ -175,20 +175,20 @@ const formatCsvDate = (value) => {
 };
 
 const THEMES = {
-  blue: { name: "Blue", accent: "#3b82f6", bg: "#090a0e" },
-  indigo: { name: "Indigo", accent: "#6366f1", bg: "#090a10" },
-  purple: { name: "Purple", accent: "#8b5cf6", bg: "#0a0912" },
-  emerald: { name: "Emerald", accent: "#10b981", bg: "#070e0b" },
-  amber: { name: "Amber", accent: "#f59e0b", bg: "#0f0d07" },
-  rose: { name: "Rose", accent: "#f43f5e", bg: "#10080b" },
-  cyan: { name: "Cyan", accent: "#06b6d4", bg: "#060e12" },
+  blue: { name: "Blue", accent: "#2563eb", bg: "#f8f9fc" },
+  indigo: { name: "Indigo", accent: "#4f46e5", bg: "#f5f7ff" },
+  purple: { name: "Purple", accent: "#7c3aed", bg: "#f8f5ff" },
+  emerald: { name: "Emerald", accent: "#059669", bg: "#f3faf6" },
+  amber: { name: "Amber", accent: "#d97706", bg: "#fffbeb" },
+  rose: { name: "Rose", accent: "#e11d48", bg: "#fff5f7" },
+  cyan: { name: "Cyan", accent: "#0891b2", bg: "#f0fdfa" },
 };
 
 const MOOD_THEMES = {
-  sunrise: { name: "Morning", accent: "#F39C12", bg: "#110e08" },
-  focus: { name: "Focus time", accent: "#2980B9", bg: "#080f14" },
-  evening: { name: "Evening", accent: "#E85D75", bg: "#14080c" },
-  night: { name: "Night mode", accent: "#7F77DD", bg: "#0f0f10" },
+  sunrise: { name: "Morning", accent: "#d97706", bg: "#fffbeb" },
+  focus: { name: "Focus time", accent: "#2563eb", bg: "#f5f7ff" },
+  evening: { name: "Evening", accent: "#e11d48", bg: "#fff5f7" },
+  night: { name: "Night mode", accent: "#6366f1", bg: "#f8f9fc" },
 };
 
 const getTimeMood = (hour = new Date().getHours()) => {
@@ -386,6 +386,76 @@ const Dashboard = () => {
   const [webhookUrl, setWebhookUrl] = useState("");
   const [webhookSaving, setWebhookSaving] = useState(false);
   const [webhookLoaded, setWebhookLoaded] = useState(false);
+
+  const [showGithubImport, setShowGithubImport] = useState(false);
+  const [githubRepo, setGithubRepo] = useState("anoopcodehack/DevBoard");
+  const [githubIssues, setGithubIssues] = useState([]);
+  const [githubLoading, setGithubLoading] = useState(false);
+  const [githubError, setGithubError] = useState("");
+  const [importingIssueId, setImportingIssueId] = useState(null);
+
+  const handleFetchGithubIssues = async (e) => {
+    if (e) e.preventDefault();
+    const repo = githubRepo.trim();
+    if (!/^[^/\s]+\/[^/\s]+$/.test(repo)) {
+      setGithubError("Enter a valid repo in owner/repo format.");
+      return;
+    }
+    setGithubLoading(true);
+    setGithubError("");
+    try {
+      if (user?.token && user.token !== "mock-token") {
+        const { data } = await axios.get(
+          `/api/v1/github/issues?repo=${encodeURIComponent(repo)}`,
+          webhookHeaders,
+        );
+        setGithubIssues(Array.isArray(data) ? data : []);
+      } else {
+        const res = await fetch(
+          `https://api.github.com/repos/${repo}/issues?state=open&per_page=15`,
+          { headers: { Accept: "application/vnd.github.v3+json" } },
+        );
+        if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
+        const raw = await res.json();
+        setGithubIssues(
+          (Array.isArray(raw) ? raw : [])
+            .filter((item) => !item.pull_request)
+            .map((i) => ({
+              number: i.number,
+              title: i.title,
+              url: i.html_url,
+              labels: (i.labels || []).map((l) => l.name),
+              body: i.body || "",
+            })),
+        );
+      }
+    } catch (err) {
+      setGithubError(err.response?.data?.message || err.message || "Could not load GitHub issues.");
+      setGithubIssues([]);
+    } finally {
+      setGithubLoading(false);
+    }
+  };
+
+  const handleImportGithubIssue = async (issue) => {
+    setImportingIssueId(issue.number);
+    try {
+      await addTask({
+        title: issue.title,
+        description: (issue.body || "").slice(0, 480),
+        githubIssueUrl: issue.url,
+        githubIssueNumber: issue.number,
+        tags: issue.labels?.length ? issue.labels : ["github"],
+        status: "backlog",
+        priority: "medium",
+      });
+      toast.success(`Imported #${issue.number}`);
+    } catch {
+      toast.error(`Failed to import #${issue.number}`);
+    } finally {
+      setImportingIssueId(null);
+    }
+  };
 
   const webhookHeaders = {
     headers: { Authorization: user?.token ? `Bearer ${user.token}` : "" },
@@ -1448,14 +1518,14 @@ ${stuck
 
   if (loading) {
     return (
-      <div className="flex gap-4 p-6 min-h-screen bg-[#090a0e]">
+      <div className="flex gap-4 p-6 min-h-screen bg-[#f8f9fc]">
         {[1, 2, 3, 4].map((col) => (
           <div key={col} className="flex flex-col w-72 gap-3">
-            <div className="h-9 bg-zinc-900 rounded-lg animate-pulse" />
+            <div className="h-10 bg-zinc-200 rounded-xl animate-pulse" />
             {[1, 2, 3].map((card) => (
               <div
                 key={card}
-                className="animate-pulse bg-zinc-900/60 border border-zinc-800 rounded-lg h-28 w-full"
+                className="animate-pulse bg-white border border-zinc-200 rounded-xl h-28 w-full"
               />
             ))}
           </div>
@@ -1505,6 +1575,11 @@ ${stuck
       label: "Archive completed tasks",
       run: handleClearDone,
     },
+    {
+      id: "github-sync",
+      label: "Import GitHub issues",
+      run: () => setShowGithubImport(true),
+    },
     { id: "webhook", label: "Webhook settings", run: openWebhookSettings },
     {
       id: "shortcuts",
@@ -1527,10 +1602,10 @@ ${stuck
 
   return (
     <div className="flex flex-col h-screen bg-[#f8f9fc] text-zinc-900 font-sans overflow-hidden">
-      {/* Top Navbar: Clean Light Theme (Not full black!) */}
-      <header className="flex flex-col md:flex-row items-stretch md:items-center justify-between px-4 py-2.5 bg-white border-b border-zinc-200/90 gap-3 shrink-0 z-20">
+      {/* Top Navbar: Clean Light Theme (Wraps cleanly without horizontal clipping) */}
+      <header className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-white border-b border-zinc-200/90 gap-2.5 shrink-0 z-20">
         {/* Left: Brand & Stats */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <span className="font-extrabold text-base tracking-tight text-black uppercase font-sans">
               DEVBOARD
@@ -1604,7 +1679,7 @@ ${stuck
         </div>
 
         {/* Center: Search & Filter */}
-        <div className="flex-1 max-w-xs md:max-w-sm lg:max-w-md mx-auto w-full no-print">
+        <div className="flex-1 min-w-[200px] max-w-sm mx-auto w-full no-print">
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
               <SearchIcon className="w-3.5 h-3.5" />
@@ -1643,7 +1718,7 @@ ${stuck
 
         {/* Live Team Activity Ticker */}
         <div
-          className="hidden xl:flex items-center gap-2 min-w-0 px-3 py-1.5 rounded-lg border border-zinc-200 bg-zinc-50 no-print"
+          className="hidden 2xl:flex items-center gap-2 min-w-0 max-w-xs px-3 py-1.5 rounded-lg border border-zinc-200 bg-zinc-50 no-print"
           aria-live="polite"
           aria-label="Recent team activity"
         >
@@ -1675,16 +1750,26 @@ ${stuck
         </div>
 
         {/* Right: Actions, GitHub, User Profile */}
-        <div className="flex items-center gap-2 shrink-0 no-print">
+        <div className="flex items-center flex-wrap gap-1.5 no-print">
+          {/* Import GitHub Issues */}
+          <button
+            type="button"
+            onClick={() => setShowGithubImport(true)}
+            title="Import open GitHub issues as tasks"
+            className="flex items-center gap-1.5 text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200 px-2.5 py-1.5 rounded-full border border-zinc-200 transition"
+          >
+            <GithubIcon className="w-3.5 h-3.5 text-zinc-700" />
+            <span className="hidden sm:inline">Import Issues</span>
+          </button>
+
           {/* GitHub Stars */}
           <a
             href="https://github.com/anoopcodehack/DevBoard"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs font-mono-code text-zinc-800 bg-zinc-100 hover:bg-zinc-200 px-3 py-1.5 rounded-full border border-zinc-200 transition"
+            className="hidden sm:flex items-center gap-1.5 text-xs font-mono-code text-zinc-800 bg-zinc-100 hover:bg-zinc-200 px-2.5 py-1.5 rounded-full border border-zinc-200 transition"
             title="Star DevBoard on GitHub"
           >
-            <GithubIcon className="w-3.5 h-3.5 text-zinc-700" />
             <StarIcon className="w-3 h-3 text-amber-500" />
             {!starsLoading && stars !== null && (
               <span className="font-semibold">{formatStars(stars)}</span>
@@ -1997,17 +2082,17 @@ ${stuck
       )}
 
       {activeSprint && (
-        <div className="flex items-center gap-2 px-4 py-2 bg-blue-500/5 border-b border-blue-500/15 text-xs font-mono-code">
-          <TargetIcon className="w-3.5 h-3.5 text-blue-400" />
-          <span className="font-medium text-blue-300">{activeSprint.name}</span>
-          <span className="text-zinc-500">•</span>
-          <span className="text-zinc-400">
+        <div className="flex items-center gap-2 px-4 py-2 bg-blue-50 border-b border-blue-200 text-xs font-mono-code">
+          <TargetIcon className="w-3.5 h-3.5 text-blue-600" />
+          <span className="font-medium text-blue-900">{activeSprint.name}</span>
+          <span className="text-zinc-400">•</span>
+          <span className="text-zinc-600">
             {daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining
           </span>
           <button
             type="button"
             onClick={() => setShowBurndown((prev) => !prev)}
-            className="ml-auto text-[11px] text-zinc-400 hover:text-purple-300 underline"
+            className="ml-auto text-[11px] text-blue-700 hover:text-blue-900 underline"
           >
             {showBurndown ? "Hide burndown" : "View burndown"}
           </button>
@@ -2015,24 +2100,24 @@ ${stuck
       )}
 
       {showBurndown && (
-        <div className="no-print px-4 py-3 bg-zinc-950/70 border-b border-zinc-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="no-print px-4 py-3 bg-white border-b border-zinc-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-zinc-200 uppercase tracking-wider font-mono-code">
+              <span className="text-xs font-semibold text-zinc-900 uppercase tracking-wider font-mono-code">
                 Sprint Burndown
               </span>
-              <span className="text-[11px] text-zinc-400">
+              <span className="text-[11px] text-zinc-600">
                 ({tasks.filter((t) => t.status === "done").length} /{" "}
                 {tasks.length} done)
               </span>
             </div>
-            <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+            <div className="flex items-center gap-3 text-[11px] text-zinc-600">
               <span className="flex items-center gap-1.5">
                 <span className="w-3 h-0.5 border-t border-dashed border-zinc-500 inline-block" />
                 Ideal
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-0.5 bg-purple-400 inline-block" />
+                <span className="w-3 h-0.5 bg-purple-600 inline-block" />
                 Actual
               </span>
             </div>
@@ -2040,21 +2125,21 @@ ${stuck
           <svg
             width="300"
             height="100"
-            className="border border-zinc-800/80 rounded-lg p-2 bg-zinc-900/50"
+            className="border border-zinc-200 rounded-lg p-2 bg-zinc-50"
             role="img"
             aria-label="Sprint burndown chart"
           >
             <polyline
               points={burndownData.idealPoints}
               fill="none"
-              stroke="#71717a"
+              stroke="#94a3b8"
               strokeWidth="1.5"
               strokeDasharray="4 4"
             />
             <polyline
               points={burndownData.actualPoints}
               fill="none"
-              stroke="#a855f7"
+              stroke="#7c3aed"
               strokeWidth="2"
             />
           </svg>
@@ -2135,25 +2220,114 @@ ${stuck
         </button>
       )}
 
+      {/* GitHub Issue Import Modal */}
+      {showGithubImport && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowGithubImport(false);
+          }}
+        >
+          <div className="bg-white border border-zinc-200 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50">
+              <div className="flex items-center gap-2">
+                <GithubIcon className="w-4 h-4 text-zinc-800" />
+                <h3 className="font-semibold text-zinc-900 text-xs uppercase tracking-wider font-mono-code">
+                  Import GitHub Issues
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowGithubImport(false)}
+                className="text-zinc-500 hover:text-zinc-900"
+              >
+                <XIcon className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <form onSubmit={handleFetchGithubIssues} className="flex gap-2">
+                <input
+                  type="text"
+                  value={githubRepo}
+                  onChange={(e) => setGithubRepo(e.target.value)}
+                  placeholder="owner/repo (e.g. facebook/react)"
+                  className="flex-1 bg-zinc-50 border border-zinc-300 rounded-lg px-3 py-2 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:bg-white focus:border-blue-600 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={githubLoading}
+                  className="px-3.5 py-2 rounded-lg bg-black hover:bg-zinc-800 text-white text-xs font-mono-code font-medium transition disabled:opacity-50"
+                >
+                  {githubLoading ? "Loading..." : "Fetch"}
+                </button>
+              </form>
+
+              {githubError && (
+                <p className="text-xs text-rose-600 font-mono-code">{githubError}</p>
+              )}
+
+              <div className="max-h-72 overflow-y-auto space-y-2">
+                {githubIssues.length === 0 && !githubLoading && !githubError && (
+                  <p className="text-xs text-zinc-500 text-center py-6 font-mono-code">
+                    Enter a public GitHub repo and click Fetch to import open issues.
+                  </p>
+                )}
+                {githubIssues.map((issue) => (
+                  <div
+                    key={issue.number}
+                    className="flex items-center justify-between gap-3 p-3 rounded-lg border border-zinc-200 bg-zinc-50/70"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-zinc-900 truncate">
+                        #{issue.number} {issue.title}
+                      </p>
+                      {issue.labels?.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {issue.labels.slice(0, 3).map((label) => (
+                            <span
+                              key={label}
+                              className="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-zinc-200/80 text-zinc-700"
+                            >
+                              {label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleImportGithubIssue(issue)}
+                      disabled={importingIssueId === issue.number}
+                      className="shrink-0 px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-mono-code transition disabled:opacity-50"
+                    >
+                      {importingIssueId === issue.number ? "Adding..." : "Import"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Outgoing Webhook Settings Modal */}
       {showWebhookSettings && (
         <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowWebhookSettings(false);
           }}
         >
-          <div className="bg-[#121319] border border-zinc-800 rounded-xl w-full max-w-sm shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800">
+          <div className="bg-white border border-zinc-200 rounded-xl w-full max-w-sm shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50 rounded-t-xl">
               <div className="flex items-center gap-2">
-                <ExternalLinkIcon className="w-4 h-4 text-blue-400" />
-                <h3 className="font-semibold text-zinc-100 text-xs uppercase tracking-wider font-mono-code">
+                <ExternalLinkIcon className="w-4 h-4 text-blue-600" />
+                <h3 className="font-semibold text-zinc-900 text-xs uppercase tracking-wider font-mono-code">
                   Outgoing Webhook
                 </h3>
               </div>
               <button
                 onClick={() => setShowWebhookSettings(false)}
-                className="text-zinc-500 hover:text-zinc-300"
+                className="text-zinc-500 hover:text-zinc-900"
               >
                 <XIcon className="w-4 h-4" />
               </button>
@@ -2161,7 +2335,7 @@ ${stuck
             <div className="p-5 flex flex-col gap-3">
               <label
                 htmlFor="webhook-url"
-                className="text-xs text-zinc-400 font-mono-code"
+                className="text-xs text-zinc-700 font-mono-code font-medium"
               >
                 Webhook URL
               </label>
@@ -2171,11 +2345,11 @@ ${stuck
                 placeholder="Webhook URL (optional)"
                 value={webhookUrl}
                 onChange={(e) => setWebhookUrl(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-blue-600 font-mono-code"
+                className="w-full bg-zinc-50 border border-zinc-300 rounded-lg px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:bg-white focus:outline-none focus:border-blue-600 font-mono-code"
               />
               <p className="text-[10px] text-zinc-500 leading-relaxed font-mono-code">
                 DevBoard POSTS{" "}
-                <span className="text-zinc-400">
+                <span className="text-zinc-700 font-medium">
                   {"{ event, task, timestamp }"}
                 </span>{" "}
                 to this URL when one of your tasks is updated. Use Zapier, n8n or
@@ -2205,66 +2379,78 @@ ${stuck
       {/* Keyboard Shortcuts Modal */}
       {showHelp && (
         <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowHelp(false);
           }}
         >
-          <div className="bg-[#121319] border border-zinc-800 rounded-xl w-full max-w-sm shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800">
+          <div className="bg-white border border-zinc-200 rounded-xl w-full max-w-sm shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50">
               <div className="flex items-center gap-2">
-                <KeyboardIcon className="w-4 h-4 text-blue-400" />
-                <h3 className="font-semibold text-zinc-100 text-xs uppercase tracking-wider font-mono-code">
+                <KeyboardIcon className="w-4 h-4 text-blue-600" />
+                <h3 className="font-semibold text-zinc-900 text-xs uppercase tracking-wider font-mono-code">
                   Keyboard Shortcuts
                 </h3>
               </div>
               <button
                 onClick={() => setShowHelp(false)}
-                className="text-zinc-500 hover:text-zinc-300"
+                className="text-zinc-500 hover:text-zinc-900"
               >
                 <XIcon className="w-4 h-4" />
               </button>
             </div>
             <div className="p-5 flex flex-col gap-3 text-xs font-mono-code">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Command palette</span>
-                <kbd className="bg-zinc-900 border border-zinc-700 px-2 py-0.5 rounded text-zinc-200">
+                <span className="text-zinc-600">Command palette</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
                   Ctrl K
                 </kbd>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Create new task</span>
-                <kbd className="bg-zinc-900 border border-zinc-700 px-2 py-0.5 rounded text-zinc-200">
+                <span className="text-zinc-600">Create new task</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
                   N
                 </kbd>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Create task with voice</span>
-                <kbd className="bg-zinc-900 border border-zinc-700 px-2 py-0.5 rounded text-zinc-200">
+                <span className="text-zinc-600">Create task with voice</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
                   Space
                 </kbd>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Search tasks</span>
-                <kbd className="bg-zinc-900 border border-zinc-700 px-2 py-0.5 rounded text-zinc-200">
+                <span className="text-zinc-600">Search tasks</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
                   /
                 </kbd>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Open focused task</span>
-                <kbd className="bg-zinc-900 border border-zinc-700 px-2 py-0.5 rounded text-zinc-200">
+                <span className="text-zinc-600">Move focus between cards</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
+                  ↑ ↓ ← →
+                </kbd>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-600">Open focused task</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
                   Enter
                 </kbd>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Close modal</span>
-                <kbd className="bg-zinc-900 border border-zinc-700 px-2 py-0.5 rounded text-zinc-200">
+                <span className="text-zinc-600">Set priority (in modal)</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
+                  1 / 2 / 3
+                </kbd>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-600">Close modal</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
                   ESC
                 </kbd>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Toggle shortcuts help</span>
-                <kbd className="bg-zinc-900 border border-zinc-700 px-2 py-0.5 rounded text-zinc-200">
+                <span className="text-zinc-600">Toggle shortcuts help</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
                   ?
                 </kbd>
               </div>

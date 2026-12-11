@@ -133,7 +133,7 @@ const userPrompt =`Code snippet:\n\n${code}`;
 const fullPrompt =`${systemPrompt}\n\n${userPrompt}`;
 
 const response = await ai.models.generateContent({
-  model:'gemini-3.6-flash',
+  model:'gemini-2.5-flash',
   contents:fullPrompt,
 })
 const rawResponseText = response.text ? response.text.trim() : '[]';
