@@ -64,7 +64,7 @@ if (apiBaseUrl) {
 }
 
 export const BoardProvider = ({ children }) => {
-  const [allTasks, setAllTasks] = useState(loadDemoTasks);
+  const [allTasks, setAllTasks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [activeSprint, setActiveSprint] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -112,13 +112,14 @@ export const BoardProvider = ({ children }) => {
     try {
       setLoading(true);
       const { data } = await axios.get("/api/v1/tasks", authHeaders());
-      setAllTasks(data);
+      setAllTasks(Array.isArray(data) ? data : []);
     } catch (err) {
       if (err.response?.status === 401) {
         logout();
         return;
       }
-      console.warn("Using offline mock tasks since backend server is down.");
+      setAllTasks([]);
+      console.warn("Could not load tasks from server:", err?.message || err);
     } finally {
       setLoading(false);
     }
@@ -354,7 +355,7 @@ export const BoardProvider = ({ children }) => {
   };
 
   const tasks = useMemo(() => {
-    let filtered = allTasks;
+    let filtered = Array.isArray(allTasks) ? allTasks : [];
 
     if (activeTag) {
       filtered = filtered.filter((task) => task.tags?.includes(activeTag));

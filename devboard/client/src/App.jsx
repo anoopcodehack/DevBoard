@@ -32,18 +32,56 @@ const AppRoutes = () => (
   </Routes>
 );
 
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error("App render error:", error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen bg-[#f8f9fc] text-zinc-900 flex flex-col items-center justify-center p-6 text-center font-sans">
+          <h2 className="text-base font-bold mb-1">Something went wrong loading the board</h2>
+          <p className="text-xs font-mono-code text-rose-600 mb-4 max-w-md">
+            {this.state.error?.message || "Unexpected error"}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 rounded-lg bg-black text-white text-xs font-medium"
+          >
+            Reload App
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const App = () => {
   const [showIntro, setShowIntro] = useState(true);
 
   return (
-    <BoardProvider>
-      {showIntro && <IntroLoader onComplete={() => setShowIntro(false)} />}
-      <OfflineBanner />
-      <BrowserRouter>
-        <AppRoutes />
-        <ToastContainer position="bottom-right" theme="light" autoClose={2000} />
-      </BrowserRouter>
-    </BoardProvider>
+    <AppErrorBoundary>
+      <BoardProvider>
+        {showIntro && <IntroLoader onComplete={() => setShowIntro(false)} />}
+        <OfflineBanner />
+        <BrowserRouter>
+          <AppRoutes />
+          <ToastContainer position="bottom-right" theme="light" autoClose={2000} />
+        </BrowserRouter>
+      </BoardProvider>
+    </AppErrorBoundary>
   );
 };
 

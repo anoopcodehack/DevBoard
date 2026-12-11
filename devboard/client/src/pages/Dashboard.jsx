@@ -630,9 +630,13 @@ const Dashboard = () => {
   const [weatherStatus, setWeatherStatus] = useState("off");
   const weatherRequestId = useRef(0);
 
-  const [theme, setTheme] = useState(
-    () => JSON.parse(localStorage.getItem("board_theme")) || "blue"
-  );
+  const [theme, setTheme] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("board_theme")) || "blue";
+    } catch {
+      return "blue";
+    }
+  });
 
   const moodTheme = MOOD_THEMES[timeMood] || MOOD_THEMES.night;
   const weatherMood = getWeatherMood(weatherCode);
