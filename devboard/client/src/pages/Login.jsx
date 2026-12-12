@@ -22,7 +22,7 @@ const Login = () => {
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [show, setShow] = useState(false);
-
+const [capsLock, setCapsLock] = useState(false);
   useEffect(() => {
     document.title = isRegister
       ? "Create Account — DevBoard"
@@ -264,7 +264,15 @@ const Login = () => {
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition font-mono-code"
                 required
+onKeyDown={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+onBlur={() => setCapsLock(false)}
               />
+              {capsLock && (
+                <p className="mt-1 text-[11px] font-mono-code text-amber-600">
+                  Caps Lock is on
+                </p>
+              )}
             </div>
 
             <button
