@@ -207,9 +207,17 @@ const Analytics = () => {
             </div>
 
             {weeklyData.length === 0 ? (
-              <p className="text-xs font-mono-code text-zinc-400 py-12 text-center">
-                No completed tasks recorded in recent weeks.
-              </p>
+              <div className="border border-dashed border-zinc-200 rounded-xl py-10 px-4 text-center bg-zinc-50/70">
+                <p className="text-xs font-mono-code text-zinc-600 mb-3">
+                  Complete tasks on your board to track weekly throughput.
+                </p>
+                <Link
+                  to="/"
+                  className="btn-tactile inline-block px-3.5 py-1.5 rounded-full bg-black text-white text-xs font-mono-code"
+                >
+                  Go to Board →
+                </Link>
+              </div>
             ) : (
               <div className="space-y-4">
                 {weeklyData.map(({ week, count, label }) => (
