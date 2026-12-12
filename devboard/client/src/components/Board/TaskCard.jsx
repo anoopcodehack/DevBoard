@@ -500,7 +500,7 @@ const TaskCard = ({
                 <div>
                   <div className="flex items-center justify-between px-2 py-1 bg-zinc-950 text-[10px] border-b border-zinc-800/60">
                     <span className="font-mono-code text-zinc-500 text-[9px] uppercase">
-                      {task.snippets[selectedSnippet]?.language || "code"}
+                      {task.snippets[selectedSnippet]?.language || "code"} ·{" "}{(task.snippets[selectedSnippet]?.code || "").split("\n").length} lines
                     </span>
                     <div className="flex items-center gap-1 font-mono-code">
                       <button
