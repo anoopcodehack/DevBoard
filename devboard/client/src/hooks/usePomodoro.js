@@ -82,6 +82,12 @@ export const usePomodoro = (onSessionComplete) => {
     setTimeLeft(WORK_DURATION);
   };
 
+  const skipBreak = () => {
+    setIsRunning(false);
+    setIsBreak(false);
+    setTimeLeft(WORK_DURATION);
+  };
+
   const format = (secs) => {
     const m = Math.floor(secs / 60)
       .toString()
@@ -106,6 +112,7 @@ export const usePomodoro = (onSessionComplete) => {
     sessionCount,
     toggle,
     reset,
+    skipBreak,
     format,
     progress,
   };
