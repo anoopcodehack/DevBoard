@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { toast } from "react-toastify";
 import { Draggable } from "@hello-pangea/dnd";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
@@ -690,6 +691,18 @@ const TaskCard = ({
                 <EditIcon className="w-3.5 h-3.5 text-zinc-500" />
                 <span>Edit</span>
               </button>
+<button
+onClick={async (e) => {
+e.stopPropagation();
+closeContextMenu();
+await navigator.clipboard.writeText(`${window.location.origin}/task/${task._id}`);
+toast.success("Task link copied");
+}}
+className="w-full px-3 py-1.5 text-left text-zinc-800 hover:bg-zinc-100 flex items-center gap-2 transition"
+>
+<CopyIcon className="w-3.5 h-3.5 text-zinc-500" />
+<span>Copy link</span>
+</button>
 
               <button
                 onClick={(e) => {
