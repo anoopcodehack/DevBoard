@@ -338,6 +338,17 @@ const KanbanBoard = ({
                   setSearchQuery("");
                   setActiveTag(null);
                 }}
+                className="mt-4 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono-code text-zinc-200 transition"
+              >
+                Clear filters
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setActiveTag(null);
+                }}
                 className="mt-4 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs font-mono-code text-white transition"
               >
                 Clear filters
