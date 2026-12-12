@@ -126,8 +126,8 @@ const Heatmap = () => {
             ))}
           </div>
           {totalCompleted === 0 && (
-            <p className="text-[11px] font-mono-code text-zinc-500 mt-1">
-              Move tasks to Completed to light up your velocity grid
+            <p className="text-[11px] font-mono-code text-zinc-500 mt-2">
+              Move tasks to Completed to start lighting up your velocity grid ✨
             </p>
           )}
         </>
