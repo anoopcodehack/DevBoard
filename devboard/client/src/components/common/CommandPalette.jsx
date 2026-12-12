@@ -131,6 +131,11 @@ const CommandPalette = ({ open, onClose, actions, tasks, onSelectTask }) => {
             }
             className="flex-1 bg-transparent text-sm text-zinc-900 placeholder-zinc-400 outline-none"
           />
+          {query.trim() && (
+            <span className="text-[10px] font-mono-code text-zinc-500 shrink-0">
+              {entries.length} found
+            </span>
+          )}
           <kbd className="bg-zinc-100 border border-zinc-300 px-1.5 py-0.5 rounded text-[10px] text-zinc-600 font-mono-code">
             ESC
           </kbd>
