@@ -1306,9 +1306,15 @@ ${task.snippets
               type="text"
               placeholder="GitHub Issue URL"
               value={form.githubIssueUrl}
-              onChange={(e) =>
-                setForm({ ...form, githubIssueUrl: e.target.value })
-              }
+              onChange={(e) => {
+                const url = e.target.value;
+                const match = url.match(/\/issues\/(\d+)/);
+                setForm({
+                  ...form,
+                  githubIssueUrl: url,
+                  ...(match ? { githubIssueNumber: match[1] } : {}),
+                });  
+              }}
               className="flex-1 bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
             />
             <input
