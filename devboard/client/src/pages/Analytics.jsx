@@ -83,7 +83,7 @@ const Analytics = () => {
   }, [allTasks, completedTasks]);
 
   const maxWeeklyCount = Math.max(1, ...weeklyData.map((week) => week.count));
-
+  const completionRate = allTasks.length ? Math.round((completedTasks.length / allTasks.length) * 100) : 0;
   const formatDuration = (milliseconds) => {
     const hours = milliseconds / (1000 * 60 * 60);
 
@@ -166,7 +166,7 @@ const Analytics = () => {
             <span className="text-xs font-mono-code text-zinc-500">Total Completed Tasks</span>
             <div className="flex items-baseline gap-2 mt-2">
               <span className="text-3xl font-bold text-zinc-900 font-mono-code">{completedTasks.length}</span>
-              <span className="text-xs text-emerald-600 font-mono-code font-medium">tasks archived</span>
+              <span className="text-xs text-emerald-600 font-mono-code font-medium">{completionRate}% of {allTasks.length} total</span>
             </div>
           </div>
 
