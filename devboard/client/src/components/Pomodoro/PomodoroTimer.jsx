@@ -80,6 +80,7 @@ const PomodoroTimer = ({ activeTaskTitle, onSessionComplete }) => {
     toggle,
     reset,
     format,
+    skipBreak,
     progress,
   } = usePomodoro(onSessionComplete);
 
@@ -231,7 +232,18 @@ const PomodoroTimer = ({ activeTaskTitle, onSessionComplete }) => {
               <span>Focus</span>
             </>
           )}
+
+         
         </button>
+        {isBreak && (
+          <button
+            onClick={skipBreak}
+            type="button"
+            className="px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200"
+          >
+            Skip Break
+          </button>
+        )}
 
         <button
           onClick={reset}

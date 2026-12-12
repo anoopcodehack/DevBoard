@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 
-const WORK_DURATION = 25 * 60; // 25 minutes
-const BREAK_DURATION = 5 * 60; // 5 minutes
+const WORK_DURATION = 20; // 25 minutes
+const BREAK_DURATION = 10; // 5 minutes
 const LONG_BREAK_DURATION = 15 * 60; // 15 minutes
 
 // Web Audio API helper function for soft ding sound
@@ -82,6 +82,12 @@ export const usePomodoro = (onSessionComplete) => {
     setTimeLeft(WORK_DURATION);
   };
 
+const skipBreak = () => {
+setIsRunning(false);
+setIsBreak(false);
+setTimeLeft(WORK_DURATION);
+}
+
   const format = (secs) => {
     const m = Math.floor(secs / 60)
       .toString()
@@ -106,6 +112,7 @@ export const usePomodoro = (onSessionComplete) => {
     sessionCount,
     toggle,
     reset,
+    skipBreak,
     format,
     progress,
   };
