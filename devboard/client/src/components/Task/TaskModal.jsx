@@ -421,17 +421,6 @@ const TaskModal = ({
   }, [isDirty, onClose]);
 
   useEffect(() => {
-    const handleKey = (e) => {
-      if (e.key === "Escape") {
-        handleClose();
-      }
-    };
-
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [handleClose]);
-
-  useEffect(() => {
     const handlePriorityShortcut = (event) => {
       const target = event.target;
       if (
@@ -677,6 +666,38 @@ ${task.snippets
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const handleKey = (event) => {
+      if (event.key === "Escape") {
+        handleClose();
+        return;
+      }
+
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key === "Enter" &&
+        !event.repeat &&
+        form.title.trim() &&
+        !loading &&
+        !isDuplicate &&
+        !invalidSessionUrl
+      ) {
+        event.preventDefault();
+        void handleSave();
+      }
+    };
+
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [
+    form.title,
+    handleClose,
+    handleSave,
+    invalidSessionUrl,
+    isDuplicate,
+    loading,
+  ]);
 
   const handleReassign = async (member) => {
     const memberId = String(member._id);
