@@ -553,6 +553,15 @@ const TaskModal = ({
     await updateTask(task._id, { snippets: updatedSnippets });
   };
 
+  const handleCopySnippet = async (snippet) => {
+    try {
+      await navigator.clipboard.writeText(snippet.code || "");
+      toast.success("Snippet copied");
+    } catch {
+      toast.error("Could not copy the snippet");
+    }
+  };
+
   // Copying snippets one by one gets tedious once a task carries a few of
   // them. The header keeps each block apart so the result stays readable
   // after pasting.
@@ -1355,13 +1364,23 @@ ${task.snippets
               <span className="text-xs font-mono text-[var(--text-secondary)]">
                 {snippet.language} snippet
               </span>
-              <button
-                onClick={() => handleDeleteSnippet(index)}
-                className="text-red-400 hover:text-red-300 text-xs flex items-center gap-1"
-              >
-                <XIcon className="w-3 h-3" />
-                <span>Remove</span>
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleCopySnippet(snippet)}
+                  className="text-zinc-500 hover:text-zinc-900 text-xs flex items-center gap-1"
+                >
+                  <CopyIcon className="w-3 h-3" />
+                  <span>Copy</span>
+                </button>
+                <button
+                  onClick={() => handleDeleteSnippet(index)}
+                  className="text-red-400 hover:text-red-300 text-xs flex items-center gap-1"
+                >
+                  <XIcon className="w-3 h-3" />
+                  <span>Remove</span>
+                </button>
+              </div>
             </div>
           ))}
 
