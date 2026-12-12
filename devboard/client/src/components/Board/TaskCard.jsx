@@ -77,7 +77,7 @@ const highlightMatch = (text, query) => {
     part.toLowerCase() === term.toLowerCase() ? (
       <mark
         key={i}
-        className="bg-blue-500/25 text-blue-200 rounded px-0.5"
+        className="bg-blue-100 text-blue-800 rounded px-0.5"
       >
         {part}
       </mark>
