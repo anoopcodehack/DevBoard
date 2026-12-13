@@ -10,8 +10,8 @@ const IntroLoader = ({ onComplete }) => {
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setExiting(true), 1450);
-    const doneTimer = setTimeout(() => onComplete?.(), 1850);
+    const fadeTimer = setTimeout(() => setExiting(true), 1750);
+    const doneTimer = setTimeout(() => onComplete?.(), 2150);
 
     return () => {
       clearTimeout(fadeTimer);
@@ -40,20 +40,20 @@ const IntroLoader = ({ onComplete }) => {
           {BRAND_LETTERS.map((char, idx) => (
             <span
               key={`${char}-${idx}`}
-              style={{ animationDelay: `${idx * 65}ms` }}
+              style={{ animationDelay: `${idx * 95}ms` }}
               className="letter-fall text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-zinc-950 font-sans"
             >
               {char}
             </span>
           ))}
           <span
-            style={{ animationDelay: `${BRAND_LETTERS.length * 65}ms` }}
+            style={{ animationDelay: `${BRAND_LETTERS.length * 95}ms` }}
             className="letter-fall w-3.5 h-8 sm:w-4 sm:h-10 bg-zinc-950 ml-1.5 rounded-[2px]"
           />
         </div>
 
         <p
-          style={{ animationDelay: "580ms" }}
+          style={{ animationDelay: "920ms" }}
           className="fade-up mt-3 text-[11px] sm:text-xs font-mono-code tracking-[0.2em] uppercase text-zinc-500"
         >
           Developer Kanban Workspace

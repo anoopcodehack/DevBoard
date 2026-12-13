@@ -222,18 +222,19 @@ body {
 @keyframes letterFall {
   0% {
     opacity: 0;
-    transform: translateY(-68px) rotateX(36deg) scale(0.88);
-    filter: blur(4px);
+    transform: translateY(-56vh) rotateX(35deg) scale(1.06);
   }
-  72% {
+  60% {
     opacity: 1;
-    transform: translateY(4px) rotateX(-4deg) scale(1.02);
-    filter: blur(0);
+    transform: translateY(7px) rotateX(-6deg) scaleY(0.95) scaleX(1.04);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-3px) rotateX(0deg) scale(1.01);
   }
   100% {
     opacity: 1;
     transform: translateY(0) rotateX(0deg) scale(1);
-    filter: blur(0);
   }
 }
 
@@ -249,13 +250,14 @@ body {
 .letter-fall {
   display: inline-block;
   opacity: 0;
+  will-change: transform, opacity;
   transform-origin: center bottom;
-  animation: letterFall 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: letterFall 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .loader-bar {
   transform-origin: left center;
-  animation: loaderBar 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: loaderBar 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .modal-backdrop {
