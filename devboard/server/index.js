@@ -107,6 +107,7 @@ app.use("/api/tasks", require("./routes/tasks"));
 app.use("/api/sprints", require("./routes/sprints"));
 app.use("/api/github", require("./routes/github"));
 app.use("/api/ai", require("./routes/ai"));
+app.use("/api/share", require("./routes/share"));
 
 // Health check — no auth required
 app.get(`${API_VERSION}/health`, (req, res) => {
