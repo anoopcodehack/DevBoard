@@ -1443,6 +1443,19 @@ ${task.snippets
               }}
               className="flex-1 bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
             />
+            
+{/^https?:\/\//i.test(form.githubIssueUrl.trim()) && (
+  <a
+    href={form.githubIssueUrl.trim()}
+    target="_blank"
+    rel="noopener noreferrer"
+    title="Open GitHub issue in new tab"
+    className="px-2.5 flex items-center justify-center rounded-lg border border-[var(--border-primary)] bg-zinc-50 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 transition"
+  >
+    <ExternalLinkIcon className="w-4 h-4" />
+  </a>
+)}
+
             <input
               type="number"
               placeholder="#"
