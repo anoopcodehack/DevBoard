@@ -222,9 +222,9 @@ const Home = () => {
         </section>
       </main>
 
-      <footer className="border-t border-zinc-200 bg-white py-8 px-6 text-center text-xs text-zinc-500 font-mono-code">
+      <footer className="border-t border-zinc-800 bg-black py-8 px-6 text-center text-xs text-zinc-300 font-mono-code">
         DevBoard · Open source Kanban for developers with code snippets, GitHub
-        sync & Pomodoro timer
+        sync &amp; Pomodoro timer
       </footer>
     </div>
   );
