@@ -898,6 +898,7 @@ const Dashboard = () => {
       return [];
     }
   });
+  const [searchFocused, setSearchFocused] = useState(false);
 
   useEffect(() => {
     const handler = (e) => {
@@ -1836,14 +1837,24 @@ ${stuck
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleSearch(searchQuery);
+                if (e.key === "Escape") {
+                  setSearchFocused(false);
+                  e.currentTarget.blur();
+                }
               }}
-              onBlur={() => handleSearch(searchQuery)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => {
+                setSearchFocused(false);
+                handleSearch(searchQuery);
+              }}
               placeholder="Search tasks, code, or tags..."
+              aria-label="Search tasks, code, or tags"
               className="w-full bg-zinc-50 border border-zinc-200 rounded-lg pl-9 pr-8 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition font-mono-code"
             />
             {searchQuery && (
               <button
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setSearchQuery("")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 transition text-xs"
                 aria-label="Clear search"
@@ -1856,6 +1867,31 @@ ${stuck
                 <kbd className="text-[10px] font-mono-code text-zinc-500 bg-white border border-zinc-200 px-1 rounded">
                   /
                 </kbd>
+              </div>
+            )}
+            {searchFocused && searchHistory.length > 0 && !searchQuery && (
+              <div
+                role="region"
+                aria-label="Recent searches"
+                className="absolute left-0 right-0 top-full mt-1.5 p-2 bg-white border border-zinc-200 rounded-xl shadow-lg z-30 flex flex-wrap gap-1.5"
+              >
+                <span className="text-[10px] font-mono-code text-zinc-400 w-full">
+                  Recent searches
+                </span>
+
+                {searchHistory.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setSearchQuery(term);
+                    }}
+                    className="text-[11px] font-mono-code px-2 py-0.5 rounded-md bg-zinc-100 hover:bg-zinc-200 text-zinc-700 transition"
+                  >
+                    {term}
+                  </button>
+                ))}
               </div>
             )}
           </div>
