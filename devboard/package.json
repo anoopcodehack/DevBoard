@@ -2,6 +2,9 @@
   "name": "devboard",
   "version": "1.0.0",
   "description": "Open source Kanban board for developers — code snippets, GitHub sync & Pomodoro timer",
+  "bin": {
+    "devboard": "./cli/index.js"
+  },
   "scripts": {
     "install:all": "npm install && cd server && npm install && cd ../client && npm install",
     "dev": "concurrently \"cd server && npm run dev\" \"cd client && npm run dev\"",

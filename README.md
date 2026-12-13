@@ -23,8 +23,11 @@ Generic task boards are designed for managers, not software engineers. DevBoard 
 ## Features
 
 - **Kanban Board & Sprints** — Drag-and-drop across Backlog, In Progress, In Review, and Completed, with WIP column limits, custom columns, batch select/move/tag, blocked-by dependencies, and board zoom
-- **Code Snippets & Gists** — Attach syntax-highlighted snippets inside tasks (`JavaScript`, `TypeScript`, `Python`, `Bash`, `SQL`, `JSON`, `CSS`, `HTML`), detect common code smells, and publish snippets as secret GitHub Gists
-- **GitHub Issue Import & Webhooks** — Fetch and import open issues from any `owner/repo` directly onto the board, or auto-create tasks from commit messages (`#task`, `#todo`, `#urgent`)
+- **Code Snippets, Live Runner & Gists** — Attach syntax-highlighted snippets (`JavaScript`, `TypeScript`, `Python`, `Bash`, `SQL`, `JSON`, `CSS`, `HTML`), execute JS/HTML/CSS safely inside a sandboxed iframe runner right inside tasks, detect common code smells, and publish snippets as secret GitHub Gists
+- **Paste Stack Trace → Instant Bug Card** — Paste a Node/JS/Python error log or stack trace directly into the Task Modal to auto-extract the error title, top stack frame, file/line hint, priority, and debugging subtasks
+- **Zero-Click Git Commit & PR Sync** — Import open GitHub issues, auto-create tasks (`#task`, `#todo`, `#urgent`), or move existing tasks automatically from commits and PRs (`wip #DB-xxxx` → In Progress, `review #DB-xxxx` / PR opened → In Review, `fixes #DB-xxxx` / PR merged → Done)
+- **Subtasks & Start Flow Focus Mode** — Break tasks down into checkable subtasks and launch an isolated Flow Mode view combining a dedicated Pomodoro timer, subtask checklist, live snippet runner, and auto-logged Standup entries
+- **DevBoard CLI (`// TODO:` Scanner) & Personal API Tokens** — Generate a `db_live_` bearer token in your Developer Profile and run `node cli/index.js add`, `list`, or `scan ./src` to turn `// TODO:` and `// FIXME:` comments with code context straight into Kanban cards
 - **AI Task Helpers** — Generate task descriptions, score task complexity (`1–10`), and suggest code tags using Google Gemini (with optional Anthropic Claude support for complexity scoring)
 - **Pomodoro & Velocity Analytics** — 25/5 minute focus cycles with ambient rain audio, Activity Velocity heatmap, Sprint Burndown chart, Analytics dashboard, and XP/Level progression
 - **Real-Time Collaboration** — Live board updates, online user count, team activity ticker, and pair-programming session links via Socket.IO
@@ -50,9 +53,11 @@ Generic task boards are designed for managers, not software engineers. DevBoard 
 ```text
 DevBoard/
 └── devboard/
-    ├── package.json         # Root runner scripts (install:all, dev, start)
-    ├── client/              # React + Vite + Tailwind frontend
-    └── server/              # Express + Mongoose + Socket.IO API
+devboard/
+├── package.json         # Root runner scripts & DevBoard CLI bin
+├── cli/index.js         # Zero-dependency CLI (add, list, scan // TODOs)
+├── client/              # React + Vite + Tailwind frontend
+└── server/              # Express + Mongoose + Socket.IO API
 ```
 
 ---
@@ -118,7 +123,7 @@ To auto-create tasks from pushed commits, set `GITHUB_WEBHOOK_SECRET` in `devboa
 - **Secret:** Same value as `GITHUB_WEBHOOK_SECRET`
 - **Events:** **Just the push event**
 
-Include `#task` or `#todo` in a commit message to create a Backlog card, or `#urgent` to mark it High priority. Duplicate commit SHAs are ignored automatically.
+Include `#task` or `#todo` in a commit message to create a Backlog card (`#urgent` marks High priority), or reference any task card using its `#DB-xxxx` pill (`wip #DB-xxxx`, `review #DB-xxxx`, `fixes #DB-xxxx`) plus `pull_request` events to advance columns automatically. Duplicate commit SHAs are ignored automatically.
 
 ---
 
@@ -143,7 +148,7 @@ Include `#task` or `#todo` in a commit message to create a Backlog card, or `#ur
 | Prefix | Endpoints |
 |---|---|
 | `/api/v1/health` | `GET` server, memory & MongoDB status |
-| `/api/v1/auth` | `POST /register`, `POST /login`, `GET /me`, `PUT /profile`, `POST /logout-all` |
+| `/api/v1/auth` | `POST /register`, `POST /login`, `GET /me`, `PUT /profile`, `POST /api-token`, `POST /logout-all` |
 | `/api/v1/tasks` | `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/snippets`, `PATCH /:id/pomodoro` |
 | `/api/v1/sprints` | `GET /active` |
 | `/api/v1/github` | `GET /issues?repo=owner/repo`, `POST /import`, `POST /webhook` |

@@ -10,6 +10,7 @@ import { unzoomDragStyle, useBoardZoom } from "../../utils/boardZoom";
 import { timeAgo } from "../../utils/timeAgo";
 import { renderMentions } from "../../utils/mentions";
 import { isSessionUrl } from "../../utils/sessionUrl";
+import SnippetRunner, { isRunnableLanguage } from "../common/SnippetRunner";
 import {
   CodeIcon,
   CopyIcon,
@@ -24,6 +25,7 @@ import {
   TrashIcon,
   SparklesIcon,
   UsersIcon,
+  TargetIcon,
 } from "../common/Icons";
 
 // react-syntax-highlighter gives line numbers the "comment" class, so without
@@ -116,6 +118,7 @@ const TaskCard = ({
   task,
   index,
   onSelect,
+  onStartFlow,
   pinned,
   onPin,
   selectionMode = false,
@@ -129,6 +132,7 @@ const TaskCard = ({
   const [showLineNumbers, setShowLineNumbers] = useState(false);
   const [copied, setCopied] = useState(false);
   const [snippetCopied, setSnippetCopied] = useState(false);
+  const [runningSnippet, setRunningSnippet] = useState(false);
   const [contextMenu, setContextMenu] = useState(null);
   const cardRef = useRef(null);
   const { activeTag, setActiveTag, updateTask, deleteTask, addTask, searchQuery } = useBoard();
@@ -504,6 +508,21 @@ const TaskCard = ({
                       {task.snippets[selectedSnippet]?.language || "code"} ·{" "}{(task.snippets[selectedSnippet]?.code || "").split("\n").length} lines
                     </span>
                     <div className="flex items-center gap-1 font-mono-code">
+                      {isRunnableLanguage(task.snippets[selectedSnippet]?.language) && (
+                        <button
+                          type="button"
+                          onClick={() => setRunningSnippet((r) => !r)}
+                          title="Run snippet in sandbox"
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] transition ${
+                            runningSnippet
+                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                              : "bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                          }`}
+                        >
+                          <PlayIcon className="w-2.5 h-2.5" />
+                          <span>{runningSnippet ? "hide" : "run"}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setWrapLines((w) => !w)}
@@ -570,6 +589,14 @@ const TaskCard = ({
                       {task.snippets[selectedSnippet]?.code || ""}
                     </SyntaxHighlighter>
                   </div>
+                  {runningSnippet &&
+                    isRunnableLanguage(task.snippets[selectedSnippet]?.language) && (
+                      <SnippetRunner
+                        code={task.snippets[selectedSnippet]?.code || ""}
+                        language={task.snippets[selectedSnippet]?.language || "javascript"}
+                        onClose={() => setRunningSnippet(false)}
+                      />
+                    )}
                 </div>
               )}
             </div>
@@ -603,6 +630,25 @@ const TaskCard = ({
                   <span>{actualPomodoros}/{estimatedPomodoros}</span>
                 </span>
               )}
+
+              {/* Subtasks completion badge */}
+              {Array.isArray(task.subtasks) && task.subtasks.length > 0 && (() => {
+                const doneSubtasks = task.subtasks.filter((s) => s.done).length;
+                const allDone = doneSubtasks === task.subtasks.length;
+                return (
+                  <span
+                    title={`${doneSubtasks} of ${task.subtasks.length} subtasks complete`}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${
+                      allDone
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-medium"
+                        : "bg-zinc-50 text-zinc-600 border-zinc-200"
+                    }`}
+                  >
+                    <CheckIcon className="w-2.5 h-2.5" />
+                    <span>{doneSubtasks}/{task.subtasks.length}</span>
+                  </span>
+                );
+              })()}
 
               {/* Review complexity, only where a review is waiting */}
               {complexity && (
@@ -655,6 +701,22 @@ const TaskCard = ({
                 >
                   {task.assignee.name[0].toUpperCase()}
                 </div>
+              )}
+
+              {/* Flow Mode trigger */}
+              {onStartFlow && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onStartFlow(task);
+                  }}
+                  title="Enter Flow Mode for this task"
+                  className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono-code font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded transition"
+                >
+                  <TargetIcon className="w-2.5 h-2.5" />
+                  <span>Flow</span>
+                </button>
               )}
 
               {/* Edit button */}

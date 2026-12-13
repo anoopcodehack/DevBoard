@@ -18,6 +18,8 @@ import {
   renderMentions,
 } from "../../utils/mentions";
 import { columnLimit, isColumnFull } from "../../utils/columnLimits";
+import { parseStackTrace } from "../../utils/parseStackTrace";
+import SnippetRunner, { isRunnableLanguage } from "../common/SnippetRunner";
 import { QRCodeSVG } from "qrcode.react";
 import {
   SparklesIcon,
@@ -153,6 +155,7 @@ const TaskModal = ({
   onClose,
   onSave,
   updateTask,
+  onStartFlow,
 }) => {
   const initialForm = {
     title: task?.title || "",
@@ -175,9 +178,31 @@ const TaskModal = ({
       enabled: task?.pairProgramming?.enabled || false,
       sessionUrl: task?.pairProgramming?.sessionUrl || "",
     },
+    subtasks: Array.isArray(task?.subtasks) ? task.subtasks : [],
   };
 
   const [form, setForm] = useState(initialForm);
+  const [showTraceParser, setShowTraceParser] = useState(false);
+  const [traceInput, setTraceInput] = useState("");
+  const [newSubtaskText, setNewSubtaskText] = useState("");
+
+  const applyStackTrace = (raw) => {
+    const parsed = parseStackTrace(raw);
+    if (!parsed) return;
+    setForm((prev) => ({
+      ...prev,
+      title: parsed.title,
+      description: parsed.description,
+      priority: parsed.priority,
+      tags: parsed.tags.join(", "),
+      subtasks: parsed.subtasks,
+    }));
+    setSnippetLang(parsed.snippet.language);
+    setSnippetCode(parsed.snippet.code);
+    setShowTraceParser(false);
+    setTraceInput("");
+    toast.success("Bug card auto-filled from stack trace");
+  };
   const applyTemplate = (template) => {
     setForm((prev) => ({
       ...prev,
@@ -328,6 +353,7 @@ const TaskModal = ({
 
   const [snippetCode, setSnippetCode] = useState('');
   const [snippetLang, setSnippetLang] = useState("javascript");
+  const [runDraftSnippet, setRunDraftSnippet] = useState(false);
   const [loading, setLoading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -651,6 +677,7 @@ ${task.snippets
       ...(nextSnippets.length > 0 ? { snippets: nextSnippets } : {}),
       assignee: form.assignee || undefined,
       blockedBy: Array.isArray(form.blockedBy) ? form.blockedBy : [],
+      subtasks: Array.isArray(form.subtasks) ? form.subtasks : [],
     };
   };
 
@@ -811,40 +838,118 @@ ${task.snippets
             </h2>
             {task?._id && (
               <span className="text-[10px] font-mono-code text-zinc-600 bg-white border border-zinc-200 px-1.5 py-0.5 rounded">
-                #{String(task._id).slice(-4)}
+                #DB-{String(task._id).slice(-4)}
               </span>
             )}
           </div>
-          <button
-            onClick={handleClose}
-            className="text-zinc-500 hover:text-zinc-900 transition"
-          >
-            <XIcon className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {mode === "edit" && task && onStartFlow && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onStartFlow(task);
+                }}
+                className="btn-tactile px-2.5 py-1 rounded-md bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-[11px] font-mono-code font-medium"
+              >
+                Start Flow
+              </button>
+            )}
+            <button
+              onClick={handleClose}
+              className="text-zinc-500 hover:text-zinc-900 transition"
+            >
+              <XIcon className="w-4 h-4" />
+            </button>
+          </div>
         </div>
         {mode !== "create" && task && (
-          <div className="px-5 py-2 border-b border-zinc-200 bg-zinc-50/70 text-xs text-zinc-500">
-          Updated {timeAgo(task.updatedAt)} · Created {timeAgo(task.createdAt)}
+          <div className="px-5 py-2 border-b border-zinc-200 bg-zinc-50/70 text-xs text-zinc-500 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Updated {timeAgo(task.updatedAt)} · Created {timeAgo(task.createdAt)}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const ref = `#DB-${String(task._id).slice(-4)}`;
+                navigator.clipboard.writeText(`wip ${ref}: ${task.title}`);
+                toast.success(`Copied: wip ${ref}`);
+              }}
+              title="Copy Git commit keyword to auto-move this card via webhook"
+              className="text-[10px] font-mono-code text-zinc-600 hover:text-zinc-900 bg-white border border-zinc-200 px-2 py-0.5 rounded"
+            >
+              git: wip #DB-{String(task._id).slice(-4)}
+            </button>
           </div>
         )}
 
         <div className="p-5 flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
             {mode === "create" && (
-              <div className="flex flex-wrap gap-2">
-                {TEMPLATES.map((template) => {
-                  const Icon = template.icon;
-                  return (
-                    <button
-                      key={template.label}
-                      type="button"
-                      onClick={() => applyTemplate(template)}
-                      className="px-3 py-1.5 text-xs rounded-lg border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)] transition flex items-center gap-1.5"
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{template.label}</span>
-                    </button>
-                  );
-                })}
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  {TEMPLATES.map((template) => {
+                    const Icon = template.icon;
+                    return (
+                      <button
+                        key={template.label}
+                        type="button"
+                        onClick={() => applyTemplate(template)}
+                        className="px-3 py-1.5 text-xs rounded-lg border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)] transition flex items-center gap-1.5"
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{template.label}</span>
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setShowTraceParser((v) => !v)}
+                    className={`px-3 py-1.5 text-xs rounded-lg border transition flex items-center gap-1.5 font-mono-code ${
+                      showTraceParser
+                        ? "border-rose-300 bg-rose-50 text-rose-700"
+                        : "border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-rose-300"
+                    }`}
+                  >
+                    <TerminalIcon className="w-3.5 h-3.5" />
+                    <span>From Stack Trace</span>
+                  </button>
+                </div>
+
+                {showTraceParser && (
+                  <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
+                    <textarea
+                      rows={4}
+                      value={traceInput}
+                      onChange={(e) => setTraceInput(e.target.value)}
+                      onPaste={(e) => {
+                        const pasted = e.clipboardData?.getData("text");
+                        if (pasted && pasted.length > 15) {
+                          e.preventDefault();
+                          applyStackTrace(pasted);
+                        }
+                      }}
+                      placeholder="Paste a JS, Node, React, or Python error / stack trace — auto-extracts title, location, tags, subtasks & snippet..."
+                      className="w-full bg-white border border-zinc-300 rounded-lg px-3 py-2 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-rose-500 resize-none"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowTraceParser(false)}
+                        className="text-xs text-zinc-500 hover:text-zinc-900 px-2 py-1"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!traceInput.trim()}
+                        onClick={() => applyStackTrace(traceInput)}
+                        className="px-3 py-1 rounded-lg bg-zinc-900 text-white text-xs font-mono-code disabled:opacity-40"
+                      >
+                        Parse Error → Bug Card
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           <input
@@ -1576,9 +1681,21 @@ ${task.snippets
                 {snippetCode && (
                   <div className="flex items-center gap-2 text-[11px] font-mono-code">
                     <span className="text-zinc-500">{snippetCode.split("\n").length} lines</span>
+                    {isRunnableLanguage(snippetLang) && (
+                      <button
+                        type="button"
+                        onClick={() => setRunDraftSnippet((r) => !r)}
+                        className="text-emerald-600 hover:text-emerald-700 font-medium"
+                      >
+                        {runDraftSnippet ? "Hide Output" : "Run"}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => setSnippetCode("")}
+                      onClick={() => {
+                        setSnippetCode("");
+                        setRunDraftSnippet(false);
+                      }}
                       className="text-rose-600 hover:text-rose-700"
                     >
                       Clear
@@ -1614,6 +1731,13 @@ ${task.snippets
               rows={4}
               className="w-full bg-[var(--bg-primary)] px-3 py-2 text-xs font-mono text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none resize-none"
             />
+            {runDraftSnippet && snippetCode.trim() && isRunnableLanguage(snippetLang) && (
+              <SnippetRunner
+                code={snippetCode}
+                language={snippetLang}
+                onClose={() => setRunDraftSnippet(false)}
+              />
+            )}
 
             {snippetCode && (
               <div className="mt-2 space-y-1">
@@ -1629,6 +1753,87 @@ ${task.snippets
               </div>
             )}
 
+          </div>
+
+          {/* Subtasks Checklist */}
+          <div className="border border-[var(--border-primary)] rounded-lg p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                Subtasks ({form.subtasks.filter((s) => s.done).length}/{form.subtasks.length})
+              </span>
+            </div>
+            {form.subtasks.length > 0 && (
+              <div className="space-y-1">
+                {form.subtasks.map((sub, idx) => (
+                  <div key={idx} className="flex items-center justify-between gap-2 text-xs">
+                    <label className="flex items-center gap-2 flex-1 cursor-pointer min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(sub.done)}
+                        onChange={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            subtasks: prev.subtasks.map((s, i) =>
+                              i === idx ? { ...s, done: !s.done } : s,
+                            ),
+                          }))
+                        }
+                        className="accent-emerald-600"
+                      />
+                      <span className={`truncate ${sub.done ? "line-through text-zinc-400" : "text-zinc-800"}`}>
+                        {sub.text}
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          subtasks: prev.subtasks.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="text-zinc-400 hover:text-rose-600"
+                    >
+                      <XIcon className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newSubtaskText}
+                onChange={(e) => setNewSubtaskText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && newSubtaskText.trim()) {
+                    e.preventDefault();
+                    setForm((prev) => ({
+                      ...prev,
+                      subtasks: [...prev.subtasks, { text: newSubtaskText.trim(), done: false }],
+                    }));
+                    setNewSubtaskText("");
+                  }
+                }}
+                placeholder="Add subtask step..."
+                className="flex-1 bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+              />
+              <button
+                type="button"
+                disabled={!newSubtaskText.trim()}
+                onClick={() => {
+                  if (!newSubtaskText.trim()) return;
+                  setForm((prev) => ({
+                    ...prev,
+                    subtasks: [...prev.subtasks, { text: newSubtaskText.trim(), done: false }],
+                  }));
+                  setNewSubtaskText("");
+                }}
+                className="px-2.5 py-1 rounded-lg bg-zinc-900 text-white text-xs font-mono-code disabled:opacity-40"
+              >
+                Add
+              </button>
+            </div>
           </div>
           <input
             type="date"

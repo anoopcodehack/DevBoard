@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const express = require("express");
 const router = express.Router();
 const jwt = require("jsonwebtoken");
@@ -68,9 +69,32 @@ router.post("/login", async (req, res) => {
 // GET /api/auth/me — get current user profile
 router.get("/me", protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select("-password");
+    const user = await User.findById(req.user._id).select("-password -apiTokenHash");
     if (!user) return res.status(404).json({ message: "User not found" });
     res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// POST /api/auth/api-token — generate or rotate personal CLI bearer token
+router.post("/api-token", protect, async (req, res) => {
+  try {
+    const rawToken = `db_live_${crypto.randomBytes(20).toString("hex")}`;
+    const apiTokenHash = crypto
+      .createHash("sha256")
+      .update(rawToken)
+      .digest("hex");
+    const apiTokenPrefix = `${rawToken.slice(0, 14)}...${rawToken.slice(-4)}`;
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { apiTokenHash, apiTokenPrefix },
+      { new: true }
+    );
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    res.json({ token: rawToken, apiTokenPrefix });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -80,7 +104,7 @@ router.get("/me", protect, async (req, res) => {
 router.put("/profile", protect, async (req, res) => {
   try {
     const { name, githubUsername, avatar, webhookUrl } = req.body;
-    const user = await User.findById(req.user._id).select("-password");
+    const user = await User.findById(req.user._id).select("-password -apiTokenHash");
     if (!user) return res.status(404).json({ message: "User not found" });
     if (typeof name === "string" && name.trim()) user.name = name.trim();
     if (typeof githubUsername === "string") user.githubUsername = githubUsername.trim();

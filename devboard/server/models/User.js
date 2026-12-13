@@ -10,6 +10,8 @@ const userSchema = new mongoose.Schema(
     githubUsername: { type: String, default: "" },
     tokenVersion: { type: Number, default: 0 },
     webhookUrl: { type: String, default: "" },
+    apiTokenHash: { type: String, default: "" },
+    apiTokenPrefix: { type: String, default: "" },
   },
   { timestamps: true }
 );

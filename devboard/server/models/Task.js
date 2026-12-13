@@ -87,6 +87,12 @@ const taskSchema = new mongoose.Schema(
     ],
     // Tasks that have to be finished before this one
     blockedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "Task" }],
+    subtasks: [
+      {
+        text: { type: String, required: true, trim: true },
+        done: { type: Boolean, default: false },
+      },
+    ],
   },
   { timestamps: true },
 );

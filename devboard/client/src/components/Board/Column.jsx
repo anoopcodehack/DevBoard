@@ -47,6 +47,7 @@ const Column = ({
   columnId,
   tasks,
   onSelectTask,
+  onStartFlow,
   onAddTask,
   isActive,
   columns = [],
@@ -540,6 +541,7 @@ const Column = ({
                   task={task}
                   index={index}
                   onSelect={onSelectTask}
+                  onStartFlow={onStartFlow}
                   pinned={pinnedIds.has(task._id)}
                   onPin={handlePin}
                   selectionMode={selectionMode}

@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import KanbanBoard from "../components/Board/KanbanBoard";
 import PomodoroTimer from "../components/Pomodoro/PomodoroTimer";
 import TaskModal from "../components/Task/TaskModal";
+import FlowModeModal from "../components/Task/FlowModeModal";
 import CommandPalette from "../components/common/CommandPalette";
 import Heatmap from "../components/Heatmap/Heatmap";
 import {useBoard} from "../context/BoardContext";
@@ -40,6 +41,8 @@ import {
   ClaudeIcon,
   GoIcon,
   ZedIcon,
+  CopyIcon,
+  CodeIcon,
 } from "../components/common/Icons";
 import { openVisit, touchVisit } from "../utils/lastVisit";
 import { timeAgo } from "../utils/timeAgo";
@@ -298,11 +301,27 @@ const Dashboard = () => {
     const inProgress = tasks.filter((t) => t.status === "inprogress");
     const blocked = tasks.filter((t) => t.blockedBy?.length > 0);
 
-    const standup = [
+    let flowSessions = [];
+    try {
+      const stored = JSON.parse(localStorage.getItem("devboard_flow_logs") || "[]");
+      if (Array.isArray(stored)) {
+        flowSessions = stored.filter((entry) => new Date(entry.loggedAt) >= yesterday);
+      }
+    } catch {
+      flowSessions = [];
+    }
+
+    const sections = [
       `[Completed] Yesterday:\n${done.map((t) => `- ${t.title}`).join("\n") || "- No tasks completed"}`,
       `[In Progress] Today:\n${inProgress.map((t) => `- ${t.title}`).join("\n") || "- No tasks in progress"}`,
       `[Blockers]:\n${blocked.map((t) => `- ${t.title}`).join("\n") || "- No blockers"}`,
-    ].join("\n\n");
+    ];
+    if (flowSessions.length > 0) {
+      sections.push(
+        `[Flow Sessions] (${flowSessions.length}):\n${flowSessions.map((f) => `- ${f.title}`).join("\n")}`
+      );
+    }
+    const standup = sections.join("\n\n");
 
     navigator.clipboard.writeText(standup);
     setStandupCopied(true);
@@ -391,6 +410,10 @@ const Dashboard = () => {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
+  const [cliToken, setCliToken] = useState("");
+  const [cliTokenPrefix, setCliTokenPrefix] = useState(user?.apiTokenPrefix || "");
+  const [cliTokenLoading, setCliTokenLoading] = useState(false);
+  const [cliTokenCopied, setCliTokenCopied] = useState(false);
   const [profileForm, setProfileForm] = useState({
     name: user?.name || "",
     email: user?.email || "",
@@ -409,6 +432,8 @@ const Dashboard = () => {
       createdAt: user?.createdAt || "",
       lastActive: user?.lastActive || "",
     });
+    setCliToken("");
+    setCliTokenPrefix(user?.apiTokenPrefix || "");
     setShowProfileModal(true);
     if (!user?.token || user.token === "mock-token") return;
     setProfileLoading(true);
@@ -423,6 +448,7 @@ const Dashboard = () => {
           createdAt: data.createdAt || "",
           lastActive: data.lastActive || "",
         });
+        setCliTokenPrefix(data.apiTokenPrefix || "");
         setWebhookUrl(data.webhookUrl || "");
         setWebhookLoaded(true);
         updateUser({
@@ -430,12 +456,28 @@ const Dashboard = () => {
           email: data.email,
           githubUsername: data.githubUsername,
           webhookUrl: data.webhookUrl,
+          apiTokenPrefix: data.apiTokenPrefix || "",
         });
       }
     } catch {
       // Keep local user info if offline
     } finally {
       setProfileLoading(false);
+    }
+  };
+
+  const handleGenerateCliToken = async () => {
+    setCliTokenLoading(true);
+    try {
+      const { data } = await axios.post("/api/v1/auth/api-token", {}, webhookHeaders);
+      setCliToken(data.token);
+      setCliTokenPrefix(data.apiTokenPrefix || "");
+      updateUser({ apiTokenPrefix: data.apiTokenPrefix || "" });
+      toast.success("Personal CLI API token generated");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not generate CLI token");
+    } finally {
+      setCliTokenLoading(false);
     }
   };
 
@@ -614,6 +656,7 @@ const Dashboard = () => {
   const [showHelp, setShowHelp] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
+  const [flowTask, setFlowTask] = useState(null);
   const [isCreatingFirstTask, setIsCreatingFirstTask] = useState(false);
   const [showTop, setShowTop] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -2270,6 +2313,7 @@ ${stuck
           <KanbanBoard
             tasks={tasks}
             onSelectTask={setSelectedTask}
+            onStartFlow={setFlowTask}
             focusMode={focusMode}
             onTaskCompleted={handleTaskCompleted}
           />
@@ -2282,6 +2326,10 @@ ${stuck
           mode="edit"
           task={selectedTask}
           onClose={() => setSelectedTask(null)}
+          onStartFlow={(targetTask) => {
+            setSelectedTask(null);
+            setFlowTask(targetTask);
+          }}
           onSave={async (data) => {
             if (data?.status === "done" && selectedTask?.status !== "done") {
               handleTaskCompleted({ ...selectedTask, ...data });
@@ -2290,6 +2338,16 @@ ${stuck
             setSelectedTask(null);
           }}
           updateTask={updateTask}
+        />
+      )}
+
+      {/* Flow Mode Modal */}
+      {flowTask && (
+        <FlowModeModal
+          task={tasks.find((t) => t._id === flowTask._id) || flowTask}
+          onClose={() => setFlowTask(null)}
+          updateTask={updateTask}
+          onTaskCompleted={handleTaskCompleted}
         />
       )}
 
@@ -2687,6 +2745,65 @@ ${stuck
                   )}
                 </div>
               )}
+
+              {/* Personal CLI & Automation API Token */}
+              <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <CodeIcon className="w-3.5 h-3.5 text-zinc-700" />
+                    <span className="text-xs font-medium text-zinc-800">
+                      CLI &amp; API Token
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleGenerateCliToken}
+                    disabled={cliTokenLoading}
+                    className="btn-tactile px-2.5 py-1 rounded-md bg-white border border-zinc-300 hover:border-zinc-400 text-[11px] font-mono-code text-zinc-800 disabled:opacity-50"
+                  >
+                    {cliTokenLoading
+                      ? "Generating..."
+                      : cliTokenPrefix
+                        ? "Rotate Token"
+                        : "Generate Token"}
+                  </button>
+                </div>
+
+                {cliToken ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 bg-zinc-900 text-emerald-300 px-2.5 py-1.5 rounded-lg text-[11px] font-mono-code">
+                      <span className="truncate select-all" data-testid="cli-token-value">
+                        {cliToken}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(cliToken);
+                          setCliTokenCopied(true);
+                          setTimeout(() => setCliTokenCopied(false), 1800);
+                        }}
+                        className="shrink-0 text-zinc-300 hover:text-white flex items-center gap-1"
+                        title="Copy token"
+                      >
+                        {cliTokenCopied ? (
+                          <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />
+                        ) : (
+                          <CopyIcon className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                    <p className="text-[10px] font-mono-code text-zinc-500">
+                      Copy now (shown once): <code>DEVBOARD_TOKEN={cliToken.slice(0, 14)}... node cli/index.js scan ./src</code>
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-[10px] font-mono-code text-zinc-500">
+                    {cliTokenPrefix
+                      ? `Active token: ${cliTokenPrefix} — rotate to view a new key.`
+                      : "Generate a token to push tasks or scan // TODOs from your terminal."}
+                  </p>
+                )}
+              </div>
 
               <div className="flex items-center justify-between gap-2 pt-3 border-t border-zinc-100">
                 <div className="flex items-center gap-2">

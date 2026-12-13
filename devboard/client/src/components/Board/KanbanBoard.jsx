@@ -14,6 +14,7 @@ const COLUMNS = ["backlog", "inprogress", "review", "done"];
 const KanbanBoard = ({
   tasks: filteredTasks,
   onSelectTask,
+  onStartFlow,
   onTaskCompleted,
   activeCol,
   priorityFilter = "all",
@@ -362,6 +363,7 @@ const KanbanBoard = ({
                   columnId={col}
                   tasks={getTasksByStatus(col)}
                   onSelectTask={onSelectTask}
+                  onStartFlow={onStartFlow}
                   onAddTask={handleAddTask}
                   isActive={columns.indexOf(col) === activeCol}
                   columns={columns}

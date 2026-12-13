@@ -21,7 +21,95 @@ const verifyWebhookSignature = (rawBody, signature, secret) => {
   );
 };
 
-// POST /api/github/webhook - create tasks from tagged commit messages
+const STATUS_TRANSITION_RULES = [
+  {
+    status: "done",
+    regex: /\b(?:fix|fixes|fixed|close|closes|closed|done|resolve|resolves)\s+#(?:DB-)?([a-f0-9]{4,24}|\d+)\b/gi,
+  },
+  {
+    status: "review",
+    regex: /\b(?:review|pr)\s+#(?:DB-)?([a-f0-9]{4,24}|\d+)\b/gi,
+  },
+  {
+    status: "inprogress",
+    regex: /\b(?:wip|start|doing)\s+#(?:DB-)?([a-f0-9]{4,24}|\d+)\b/gi,
+  },
+];
+
+const extractTransitions = (text) => {
+  if (typeof text !== "string" || !text.trim()) return [];
+  const found = [];
+  for (const rule of STATUS_TRANSITION_RULES) {
+    rule.regex.lastIndex = 0;
+    let match;
+    while ((match = rule.regex.exec(text)) !== null) {
+      found.push({ ref: match[1], status: rule.status });
+    }
+  }
+  return found;
+};
+
+// In Pull Requests, mentioning #DB-xxxx (or keyword #123 / #id) transitions automatically
+const extractPrRefs = (text) => {
+  if (typeof text !== "string" || !text.trim()) return [];
+  const refs = new Set();
+  for (const item of extractTransitions(text)) {
+    refs.add(item.ref);
+  }
+  const dbRegex = /#DB-([a-f0-9]{4,24})\b/gi;
+  let match;
+  while ((match = dbRegex.exec(text)) !== null) {
+    refs.add(match[1]);
+  }
+  return [...refs];
+};
+
+const findTaskByRef = async (ref) => {
+  if (!ref) return null;
+  if (/^[a-f0-9]{24}$/i.test(ref)) {
+    const exact = await Task.findById(ref);
+    if (exact) return exact;
+  }
+  if (/^\d+$/.test(ref)) {
+    const byIssue = await Task.findOne({ githubIssueNumber: Number(ref) });
+    if (byIssue) return byIssue;
+  }
+  if (/^[a-f0-9]{4,23}$/i.test(ref)) {
+    const suffix = ref.toLowerCase();
+    const all = await Task.find({}, { _id: 1 }).lean();
+    const hit = all.find((doc) => String(doc._id).toLowerCase().endsWith(suffix));
+    if (hit) return Task.findById(hit._id);
+  }
+  return null;
+};
+
+const applyTaskTransition = async (req, task, targetStatus, sourceLabel, linkUrl) => {
+  if (!task || task.status === targetStatus) return false;
+  task.previousStatus = task.status;
+  task.status = targetStatus;
+  if (!task.githubIssueUrl && linkUrl) {
+    task.githubIssueUrl = linkUrl;
+  }
+  task.activity.push({ action: `${sourceLabel} → ${targetStatus}` });
+  await task.save();
+  await task.populate("assignee", "name email avatar");
+  await task.populate("assigneeHistory.user", "name email avatar");
+
+  const io = req.app.get("io");
+  if (io) {
+    io.emit("task:updated", task);
+    io.emit("activity:new", {
+      id: `${Date.now()}-${Math.random()}`,
+      action: `${sourceLabel} moved to ${targetStatus}`,
+      taskTitle: task.title,
+      userName: "GitHub",
+      timestamp: new Date().toISOString(),
+    });
+  }
+  return true;
+};
+
+// POST /api/github/webhook - create tasks & auto-transition statuses from commits / PRs
 router.post("/webhook", async (req, res) => {
   const secret = process.env.GITHUB_WEBHOOK_SECRET;
   if (!secret) {
@@ -32,7 +120,44 @@ router.post("/webhook", async (req, res) => {
     return res.status(401).json({ message: "Invalid GitHub webhook signature" });
   }
 
-  if (req.get("x-github-event") !== "push") {
+  const event = req.get("x-github-event");
+  const repository = req.body.repository?.full_name;
+  const repositoryPath =
+    typeof repository === "string" && /^[^/]+\/[^/]+$/.test(repository)
+      ? repository
+      : null;
+
+  if (event === "pull_request") {
+    const pr = req.body?.pull_request;
+    const action = req.body?.action;
+    let targetStatus = null;
+    if (action === "opened" || action === "reopened" || action === "ready_for_review") {
+      targetStatus = "review";
+    } else if (action === "closed" && pr?.merged === true) {
+      targetStatus = "done";
+    }
+    if (!targetStatus || !pr) {
+      return res.json({ ok: true, ignored: true });
+    }
+
+    const text = `${pr.title || ""}\n${pr.body || ""}`;
+    const refs = extractPrRefs(text);
+    let updated = 0;
+    for (const ref of refs) {
+      const task = await findTaskByRef(ref);
+      const changed = await applyTaskTransition(
+        req,
+        task,
+        targetStatus,
+        `PR #${pr.number || ""}`,
+        pr.html_url || "",
+      );
+      if (changed) updated += 1;
+    }
+    return res.json({ ok: true, updated });
+  }
+
+  if (event !== "push") {
     return res.json({ ok: true, ignored: true });
   }
 
@@ -41,11 +166,6 @@ router.post("/webhook", async (req, res) => {
     return res.status(400).json({ message: "Invalid GitHub push payload" });
   }
 
-  const repository = req.body.repository?.full_name;
-  const repositoryPath =
-    typeof repository === "string" && /^[^/]+\/[^/]+$/.test(repository)
-      ? repository
-      : null;
   const seenShas = new Set();
   const taskCandidates = commits.flatMap((commit) => {
     if (typeof commit?.message !== "string" || typeof commit.id !== "string") {
@@ -102,8 +222,34 @@ router.post("/webhook", async (req, res) => {
       }),
     );
 
+    let transitioned = 0;
+    for (const commit of commits) {
+      if (typeof commit?.message !== "string") continue;
+      const sha7 = typeof commit.id === "string" ? commit.id.slice(0, 7) : "commit";
+      const commitUrl =
+        repositoryPath && typeof commit.id === "string"
+          ? `https://github.com/${repositoryPath}/commit/${commit.id}`
+          : "";
+      for (const item of extractTransitions(commit.message)) {
+        const task = await findTaskByRef(item.ref);
+        const changed = await applyTaskTransition(
+          req,
+          task,
+          item.status,
+          `git ${sha7}`,
+          commitUrl,
+        );
+        if (changed) transitioned += 1;
+      }
+    }
+
     const created = outcomes.filter((outcome) => outcome === "created").length;
-    res.json({ ok: true, created, duplicates: outcomes.length - created });
+    res.json({
+      ok: true,
+      created,
+      transitioned,
+      duplicates: outcomes.length - created,
+    });
   } catch (err) {
     console.error("GitHub webhook task creation failed:", err);
     res.status(500).json({ message: "Failed to create tasks from push" });
