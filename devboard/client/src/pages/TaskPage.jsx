@@ -10,6 +10,19 @@ const TaskPage = () => {
   const { allTasks, loading, updateTask, viewTask } = useBoard();
   const [loadingTask, setLoadingTask] = useState(true);
 
+  const task = allTasks.find((t) => t._id === id);
+
+  useEffect(() => {
+    if (task?.title) {
+      document.title = `${task.title} — DevBoard`;
+    } else if (!loading && !loadingTask) {
+      document.title = "Task not found — DevBoard";
+    }
+    return () => {
+      document.title = "DevBoard — Developer Workspace";
+    };
+  }, [task?.title, loading, loadingTask]);
+
   useEffect(() => {
     viewTask(id)
       .catch((err) => console.error("Failed to record task view:", err))
@@ -24,7 +37,6 @@ const TaskPage = () => {
     );
   }
 
-  const task = allTasks.find((t) => t._id === id);
 
   if (!task) {
     return (
