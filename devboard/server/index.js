@@ -99,6 +99,7 @@ app.use(`${API_VERSION}/tasks`, require("./routes/tasks"));
 app.use(`${API_VERSION}/sprints`, require("./routes/sprints"));
 app.use(`${API_VERSION}/github`, require("./routes/github"));
 app.use(`${API_VERSION}/ai`, require("./routes/ai"));
+app.use(`${API_VERSION}/share`, require("./routes/share"));
 
 // Backward compatibility aliases
 app.use("/api/auth", require("./routes/auth"));

@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema(
     webhookUrl: { type: String, default: "" },
     apiTokenHash: { type: String, default: "" },
     apiTokenPrefix: { type: String, default: "" },
+    shareToken: { type: String, default: null },
   },
   { timestamps: true }
 );
