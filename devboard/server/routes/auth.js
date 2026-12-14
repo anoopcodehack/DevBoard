@@ -6,6 +6,50 @@ const User = require("../models/User");
 const { protect } = require("../middleware/auth");
 const { seedStarterTasks } = require("../utils/seedStarterTasks");
 
+const oauthOneTimeCodes = new Map();
+
+const getGithubOAuthConfig = (req) => {
+  const clientId = process.env.GITHUB_CLIENT_ID?.trim();
+  const clientSecret = process.env.GITHUB_CLIENT_SECRET?.trim();
+  const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
+  const host = req.headers["x-forwarded-host"] || req.get("host") || "localhost:5000";
+  const backendBase =
+    process.env.BACKEND_URL?.trim()?.replace(/\/+$/, "") || `${protocol}://${host}`;
+  const defaultFrontend =
+    (process.env.FRONTEND_URL || "http://localhost:5173")
+      .split(",")[0]
+      .trim()
+      .replace(/\/+$/, "") || "http://localhost:5173";
+  return { clientId, clientSecret, backendBase, defaultFrontend };
+};
+
+const signOAuthState = (payload) => {
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", process.env.JWT_SECRET)
+    .update(encoded)
+    .digest("base64url");
+  return `${encoded}.${sig}`;
+};
+
+const verifyOAuthState = (stateStr) => {
+  if (typeof stateStr !== "string" || !stateStr.includes(".")) return null;
+  const [encoded, sig] = stateStr.split(".");
+  const expected = crypto
+    .createHmac("sha256", process.env.JWT_SECRET)
+    .update(encoded)
+    .digest("base64url");
+  if (sig.length !== expected.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+    if (!parsed?.ts || Date.now() - parsed.ts > 10 * 60 * 1000) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
 const normalizeEmail = (value) =>
   typeof value === "string" ? value.trim().toLowerCase() : "";
 
@@ -66,6 +110,152 @@ router.post("/login", async (req, res) => {
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
+});
+
+// GET /api/auth/github/status — tell Login page whether GitHub OAuth is configured
+router.get("/github/status", (req, res) => {
+  const { clientId, clientSecret } = getGithubOAuthConfig(req);
+  res.json({ configured: Boolean(clientId && clientSecret) });
+});
+
+// GET /api/auth/github — start GitHub OAuth flow
+router.get("/github", (req, res) => {
+  const { clientId, clientSecret, backendBase, defaultFrontend } =
+    getGithubOAuthConfig(req);
+  if (!clientId || !clientSecret) {
+    return res.redirect(`${defaultFrontend}/login?oauth_error=github_not_configured`);
+  }
+
+  const state = signOAuthState({ ts: Date.now() });
+  const redirectUri = `${backendBase}/api/v1/auth/github/callback`;
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    scope: "read:user user:email",
+    state,
+  });
+  return res.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`);
+});
+
+// GET /api/auth/github/callback — exchange code & issue short-lived one-time code
+router.get("/github/callback", async (req, res) => {
+  const { clientId, clientSecret, backendBase, defaultFrontend } =
+    getGithubOAuthConfig(req);
+  const { code, state } = req.query;
+
+  if (!clientId || !clientSecret) {
+    return res.redirect(`${defaultFrontend}/login?oauth_error=github_not_configured`);
+  }
+  if (!code || !verifyOAuthState(String(state || ""))) {
+    return res.redirect(`${defaultFrontend}/login?oauth_error=invalid_state`);
+  }
+
+  try {
+    const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        client_id: clientId,
+        client_secret: clientSecret,
+        code: String(code),
+        redirect_uri: `${backendBase}/api/v1/auth/github/callback`,
+      }),
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) {
+      return res.redirect(`${defaultFrontend}/login?oauth_error=oauth_denied`);
+    }
+
+    const ghHeaders = {
+      Authorization: `Bearer ${tokenData.access_token}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "DevBoard-OAuth",
+    };
+    const ghUser = await (await fetch("https://api.github.com/user", { headers: ghHeaders })).json();
+    if (!ghUser?.id) {
+      return res.redirect(`${defaultFrontend}/login?oauth_error=profile_failed`);
+    }
+
+    let email = ghUser.email;
+    if (!email) {
+      const emailsRes = await fetch("https://api.github.com/user/emails", { headers: ghHeaders });
+      if (emailsRes.ok) {
+        const emails = await emailsRes.json();
+        const primary = Array.isArray(emails)
+          ? emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified) || emails[0]
+          : null;
+        email = primary?.email;
+      }
+    }
+    const normalizedEmail = normalizeEmail(
+      email || `${ghUser.login}@users.noreply.github.com`
+    );
+
+    const githubIdStr = String(ghUser.id);
+    let user = await User.findOne({
+      $or: [{ githubId: githubIdStr }, { email: normalizedEmail }],
+    });
+
+    if (!user) {
+      user = await User.create({
+        name: ghUser.name || ghUser.login || "GitHub Developer",
+        email: normalizedEmail,
+        githubId: githubIdStr,
+        githubUsername: ghUser.login || "",
+        avatar: ghUser.avatar_url || "",
+      });
+      await seedStarterTasks(user._id);
+    } else {
+      let dirty = false;
+      if (!user.githubId) {
+        user.githubId = githubIdStr;
+        dirty = true;
+      }
+      if (!user.githubUsername && ghUser.login) {
+        user.githubUsername = ghUser.login;
+        dirty = true;
+      }
+      if (!user.avatar && ghUser.avatar_url) {
+        user.avatar = ghUser.avatar_url;
+        dirty = true;
+      }
+      if (dirty) await user.save();
+    }
+
+    // One-time exchange code prevents JWT exposure in browser URL / Referer logs
+    const oneTimeCode = crypto.randomBytes(24).toString("hex");
+    oauthOneTimeCodes.set(oneTimeCode, {
+      payload: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        githubUsername: user.githubUsername,
+        avatar: user.avatar,
+        token: generateToken(user._id, user.tokenVersion),
+      },
+      expiresAt: Date.now() + 2 * 60 * 1000,
+    });
+
+    return res.redirect(`${defaultFrontend}/login?oauth_code=${oneTimeCode}`);
+  } catch (err) {
+    console.error("GitHub OAuth callback error:", err.message);
+    return res.redirect(`${defaultFrontend}/login?oauth_error=server_error`);
+  }
+});
+
+// POST /api/auth/github/exchange — trade short-lived oauth_code for session payload
+router.post("/github/exchange", (req, res) => {
+  const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+  const record = oauthOneTimeCodes.get(code);
+  if (!record || record.expiresAt < Date.now()) {
+    oauthOneTimeCodes.delete(code);
+    return res.status(400).json({ message: "Invalid or expired GitHub sign-in code" });
+  }
+  oauthOneTimeCodes.delete(code);
+  return res.json(record.payload);
 });
 
 // GET /api/auth/me — get current user profile

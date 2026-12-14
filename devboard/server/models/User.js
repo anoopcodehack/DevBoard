@@ -5,8 +5,15 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true },
-    password: { type: String, required: true, minlength: 6 },
+    password: {
+      type: String,
+      required: function () {
+        return !this.githubId;
+      },
+      minlength: 6,
+    },
     avatar: { type: String, default: "" },
+    githubId: { type: String, default: "", index: true },
     githubUsername: { type: String, default: "" },
     tokenVersion: { type: Number, default: 0 },
     webhookUrl: { type: String, default: "" },
@@ -21,12 +28,13 @@ userSchema.pre("save", async function (next) {
     this.email = this.email.trim().toLowerCase();
   }
 
-  if (!this.isModified("password")) return next();
+  if (!this.isModified("password") || !this.password) return next();
   this.password = await bcrypt.hash(this.password, 10);
   next();
 });
 
 userSchema.methods.matchPassword = async function (enteredPassword) {
+  if (!this.password || !enteredPassword) return false;
   return await bcrypt.compare(enteredPassword, this.password);
 };
 

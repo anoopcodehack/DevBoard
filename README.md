@@ -108,7 +108,10 @@ Configure these in `devboard/server/.env` (see [server/.env.example](./devboard/
 | `GEMINI_API_KEY` | No | Enables AI task descriptions, tag suggestions, and complexity scoring |
 | `ANTHROPIC_API_KEY` | No | Optional Claude model override for `/api/v1/ai/complexity` |
 | `GITHUB_TOKEN` | No | GitHub personal access token for higher API rate limits / private repo issue import |
-| `GITHUB_WEBHOOK_SECRET` | No | Secret to verify GitHub `push` webhook signatures (`x-hub-signature-256`) |
+| `GITHUB_WEBHOOK_SECRET` | No | Secret to verify GitHub `push` / `pull_request` webhook signatures (`x-hub-signature-256`) |
+| `GITHUB_CLIENT_ID` | No | Enables **Continue with GitHub** 1-click OAuth sign-in on `/login` |
+| `GITHUB_CLIENT_SECRET` | No | GitHub OAuth App client secret (callback: `<BACKEND_URL>/api/v1/auth/github/callback`) |
+| `BACKEND_URL` | No | Public backend origin used to construct the GitHub OAuth callback URL |
 
 If deploying the frontend separately (e.g. Vercel), set `VITE_API_URL` in `devboard/client/.env` to your backend URL.
 
@@ -148,7 +151,7 @@ Include `#task` or `#todo` in a commit message to create a Backlog card (`#urgen
 | Prefix | Endpoints |
 |---|---|
 | `/api/v1/health` | `GET` server, memory & MongoDB status |
-| `/api/v1/auth` | `POST /register`, `POST /login`, `GET /me`, `PUT /profile`, `POST /api-token`, `POST /logout-all` |
+| `/api/v1/auth` | `POST /register`, `POST /login`, `GET /github/status`, `GET /github`, `POST /github/exchange`, `GET /me`, `PUT /profile`, `POST /api-token`, `POST /logout-all` |
 | `/api/v1/tasks` | `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/snippets`, `PATCH /:id/pomodoro` |
 | `/api/v1/sprints` | `GET /active` |
 | `/api/v1/github` | `GET /issues?repo=owner/repo`, `POST /import`, `POST /webhook` |

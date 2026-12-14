@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useGithubStars } from "../hooks/useGithubStars";
+import InteractivePlayground from "../components/Home/InteractivePlayground";
 import {
   GithubIcon,
   ArrowUpRightIcon,
@@ -8,6 +9,7 @@ import {
   TimerIcon,
   TerminalIcon,
   LayersIcon,
+  TargetIcon,
 } from "../components/common/Icons";
 
 const Home = () => {
@@ -150,48 +152,55 @@ const Home = () => {
             >
               Sign In
             </button>
+
+            <a
+              href="#playground"
+              className="btn-tactile px-5 py-3 rounded-full text-sm font-medium text-zinc-800 bg-white/75 hover:bg-white border border-white/80"
+            >
+              Try Live Demo ↓
+            </a>
           </div>
         </div>
+
+        {/* Live Interactive Playground */}
+        <InteractivePlayground />
 
         {/* Core Features */}
         <section id="features" className="mt-16 sm:mt-24">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs font-mono-code uppercase tracking-wider text-blue-600 font-semibold bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-full">
-              Open Source Developer Workspace
+              Built Specifically For Engineers
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 mt-4">
               Everything developers need to stay in flow
             </h2>
             <p className="text-sm text-zinc-500 mt-2">
-              Manage engineering backlogs with embedded code snippets,
-              bi-directional GitHub sync, and integrated focus timers.
+              Run snippets inside cards, convert stack traces into bug cards, auto-move tasks from Git commits, and scan codebases for TODOs.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="group surface-3d p-6 rounded-2xl bg-white border border-zinc-200/90 hover:border-blue-200">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2">
-                <LayersIcon className="w-5 h-5" />
-              </div>
-              <h3 className="font-semibold text-base text-zinc-900 mb-1.5">
-                Interactive Kanban
-              </h3>
-              <p className="text-xs text-zinc-500 leading-relaxed">
-                Drag-and-drop boards with configurable column limits, keyboard
-                navigation, and zoom controls.
-              </p>
-            </div>
-
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div className="group surface-3d p-6 rounded-2xl bg-white border border-zinc-200/90 hover:border-purple-200">
               <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-600 flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2">
                 <CodeIcon className="w-5 h-5" />
               </div>
               <h3 className="font-semibold text-base text-zinc-900 mb-1.5">
-                Code Snippets
+                Live Sandboxed Snippet Runner
               </h3>
               <p className="text-xs text-zinc-500 leading-relaxed">
-                Attach syntax-highlighted snippets directly to tasks in
-                JavaScript, TypeScript, Python, Bash, and SQL.
+                Attach JS, HTML, CSS, TS, Python, or SQL snippets and execute web/JS code safely inside an isolated sandbox iframe.
+              </p>
+            </div>
+
+            <div className="group surface-3d p-6 rounded-2xl bg-white border border-zinc-200/90 hover:border-rose-200">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2">
+                <TerminalIcon className="w-5 h-5" />
+              </div>
+              <h3 className="font-semibold text-base text-zinc-900 mb-1.5">
+                Stack Trace → Instant Bug Card
+              </h3>
+              <p className="text-xs text-zinc-500 leading-relaxed">
+                Paste any Node, React, or Python error log to auto-extract the error headline, file:line location, priority, and debugging subtasks.
               </p>
             </div>
 
@@ -200,11 +209,34 @@ const Home = () => {
                 <GithubIcon className="w-5 h-5" />
               </div>
               <h3 className="font-semibold text-base text-zinc-900 mb-1.5">
-                GitHub Sync
+                Zero-Click Git &amp; PR Sync
               </h3>
               <p className="text-xs text-zinc-500 leading-relaxed">
-                Import open GitHub issues straight onto your board with labels,
-                links, and webhook support.
+                Commits with wip #DB-xxxx or fixes #DB-xxxx and GitHub pull requests advance cards automatically in real time.
+              </p>
+            </div>
+
+            <div className="group surface-3d p-6 rounded-2xl bg-white border border-zinc-200/90 hover:border-blue-200">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2">
+                <TargetIcon className="w-5 h-5" />
+              </div>
+              <h3 className="font-semibold text-base text-zinc-900 mb-1.5">
+                Subtasks &amp; Start Flow Mode
+              </h3>
+              <p className="text-xs text-zinc-500 leading-relaxed">
+                Focus on one card at a time with checklists, a dedicated Pomodoro timer, and automatic Daily Standup session logs.
+              </p>
+            </div>
+
+            <div className="group surface-3d p-6 rounded-2xl bg-white border border-zinc-200/90 hover:border-zinc-300">
+              <div className="w-10 h-10 rounded-xl bg-zinc-100 border border-zinc-200 text-zinc-800 flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2">
+                <LayersIcon className="w-5 h-5" />
+              </div>
+              <h3 className="font-semibold text-base text-zinc-900 mb-1.5">
+                CLI // TODO: Scanner
+              </h3>
+              <p className="text-xs text-zinc-500 leading-relaxed">
+                Generate a personal API token and scan ./src from your terminal to turn // TODO and // FIXME comments into tasks.
               </p>
             </div>
 
@@ -213,11 +245,10 @@ const Home = () => {
                 <TimerIcon className="w-5 h-5" />
               </div>
               <h3 className="font-semibold text-base text-zinc-900 mb-1.5">
-                Pomodoro Focus
+                Pomodoro, XP &amp; Analytics
               </h3>
               <p className="text-xs text-zinc-500 leading-relaxed">
-                Built-in 25-minute focus intervals with ambient rain audio and
-                automatic task session tracking.
+                Track completion velocity heatmaps, sprint burndown, resolution cycle time, and export standups or PDFs in one click.
               </p>
             </div>
           </div>
