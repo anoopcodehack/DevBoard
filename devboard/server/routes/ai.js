@@ -111,12 +111,12 @@ router.post('/complexity', protect, async (req, res) => {
   }
 });
 
-router.post('/generate-description', async (req, res) => {
+router.post('/generate-description', protect, async (req, res) => {
   try {
     const { title } = req.body;
 
-    if (!title || !title.trim()) {
-      return res.status(400).json({ error: 'Task title is required to generate a description.' });
+    if (typeof title !== 'string' || !title.trim() || title.length > 100) {
+      return res.status(400).json({ error: 'A task title within 100 characters is required to generate a description.' });
     }
 
     const prompt = `Write a concise, professional, 2-3 sentence task description for a task titled: "${title}". Output only the description text without extra formatting or quotes.`;
@@ -141,11 +141,11 @@ router.post('/generate-description', async (req, res) => {
 });
 
 
-router.post('/suggest-tags', async (req,res) =>{
+router.post('/suggest-tags', protect, async (req,res) =>{
 try {
   const { code } = req.body;
-  if(!code || typeof code !== 'string' || code.trim().length === 0){
-    return res.status(400).json({error:'Code snippet is required for tag generation'});
+  if(typeof code !== 'string' || code.trim().length === 0 || code.length > 10000){
+    return res.status(400).json({error:'A code snippet within 10,000 characters is required for tag generation'});
   }
   const systemPrompt =`You are a code tagging assistant. Analyze the given code snippet and return exactly 2-3 short, relevant tags.
 
