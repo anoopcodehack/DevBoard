@@ -247,9 +247,18 @@ const KanbanBoard = ({
     setModalOpen(true);
   };
 
+  const normalizedColumnName = columnName.trim().toLowerCase();
+  const isDuplicateColumn =
+    Boolean(normalizedColumnName) &&
+    columns.some((col) => col.trim().toLowerCase() === normalizedColumnName);
+
   const handleSubmit = () => {
-    if (!columnName.trim()) return;
-    setColumns((prev) => [...prev, columnName.trim().toLowerCase()]);
+    if (!normalizedColumnName || isDuplicateColumn) return;
+    setColumns((prev) =>
+      prev.some((col) => col.trim().toLowerCase() === normalizedColumnName)
+        ? prev
+        : [...prev, normalizedColumnName]
+    );
     setColumnName("");
     setShowinput(false);
   };
@@ -271,7 +280,9 @@ const KanbanBoard = ({
           onClick={handleCancel}
           onKeyDown={(e) => {
             if (e.key === "Escape") handleCancel();
-            if (e.key === "Enter" && columnName.trim()) handleSubmit();
+            if (e.key === "Enter" && normalizedColumnName && !isDuplicateColumn) {
+              handleSubmit();
+            }
           }}
         >
           <div
@@ -287,14 +298,26 @@ const KanbanBoard = ({
               </button>
             </div>
 
-            <input
-              ref={inputRef}
-              type="text"
-              placeholder="e.g. testing, deployment"
-              value={columnName}
-              onChange={(e) => setColumnName(e.target.value)}
-              className="border border-zinc-300 rounded-lg px-3 py-2 bg-zinc-50 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:bg-white focus:border-blue-500 focus:outline-none mb-4"
-            />
+            <div className="flex flex-col mb-4">
+              <input
+                ref={inputRef}
+                type="text"
+                placeholder="e.g. testing, deployment"
+                value={columnName}
+                onChange={(e) => setColumnName(e.target.value)}
+                aria-invalid={isDuplicateColumn}
+                className={`border rounded-lg px-3 py-2 bg-zinc-50 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:bg-white focus:outline-none ${
+                  isDuplicateColumn
+                    ? "border-rose-500 focus:border-rose-500"
+                    : "border-zinc-300 focus:border-blue-500"
+                }`}
+              />
+              {isDuplicateColumn && (
+                <p role="alert" className="mt-1.5 text-[11px] font-mono-code text-rose-600">
+                  Column already exists
+                </p>
+              )}
+            </div>
 
             <div className="flex justify-end gap-2">
               <button
@@ -307,7 +330,7 @@ const KanbanBoard = ({
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={!columnName.trim()}
+                disabled={!normalizedColumnName || isDuplicateColumn}
                 className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-md text-xs font-medium transition disabled:opacity-50"
               >
                 Create Column
