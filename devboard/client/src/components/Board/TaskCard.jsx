@@ -369,8 +369,8 @@ const TaskCard = ({
               )}
             </div>
 
-            {/* Quick action buttons (show on hover) */}
-            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            {/* Quick action buttons (always visible on touch devices, hover-reveal on desktop) */}
+            <div className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
               <button
                 type="button"
                 onClick={async (e) => {
@@ -727,7 +727,7 @@ const TaskCard = ({
                     onStartFlow(task);
                   }}
                   title="Enter Flow Mode for this task"
-                  className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono-code font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded transition"
+                  className="opacity-100 md:opacity-0 md:group-hover:opacity-100 inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono-code font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded transition"
                 >
                   <TargetIcon className="w-2.5 h-2.5" />
                   <span>Flow</span>
@@ -742,7 +742,7 @@ const TaskCard = ({
                   onSelect(task);
                 }}
                 title="Edit task details"
-                className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded transition"
+                className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded transition"
               >
                 <EditIcon className="w-3 h-3" />
               </button>

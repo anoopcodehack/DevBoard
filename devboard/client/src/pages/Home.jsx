@@ -24,16 +24,16 @@ const Home = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white text-zinc-900 font-sans selection:bg-purple-500/20 selection:text-zinc-900 relative">
+    <div className="min-h-screen bg-white text-zinc-900 font-sans selection:bg-purple-500/20 selection:text-zinc-900 relative overflow-x-hidden">
       {/* Top Navbar */}
       <header className="w-full bg-white/90 backdrop-blur-md border-b border-zinc-200/80 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-10">
-            <Link to="/" className="flex items-center gap-2 group">
-              <span className="font-extrabold text-xl tracking-tight text-black uppercase font-sans">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-6">
+          <div className="flex items-center gap-6 sm:gap-10 min-w-0">
+            <Link to="/" className="flex items-center gap-1.5 sm:gap-2 group shrink-0">
+              <span className="font-extrabold text-lg sm:text-xl tracking-tight text-black uppercase font-sans">
                 DEVBOARD
               </span>
-              <span className="w-2.5 h-4 bg-black inline-block group-hover:scale-105 transition-transform" />
+              <span className="w-2 sm:w-2.5 h-3.5 sm:h-4 bg-black inline-block group-hover:scale-105 transition-transform" />
             </Link>
 
             <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-600">
@@ -54,12 +54,12 @@ const Home = () => {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             <a
               href="https://github.com/anoopcodehack/DevBoard"
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono-code text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80"
+              className="hidden sm:flex btn-tactile items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono-code text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80"
               title="GitHub Star Count"
             >
               <GithubIcon className="w-3.5 h-3.5" />
@@ -72,7 +72,7 @@ const Home = () => {
             <button
               type="button"
               onClick={() => navigate("/login")}
-              className="btn-tactile px-4 py-1.5 rounded-full text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80"
+              className="btn-tactile px-3 sm:px-4 py-1.5 rounded-full text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 whitespace-nowrap"
             >
               Sign In
             </button>
@@ -80,7 +80,7 @@ const Home = () => {
             <button
               type="button"
               onClick={() => navigate("/login?mode=signup")}
-              className="btn-tactile px-4 py-1.5 rounded-full text-xs font-medium text-white bg-black hover:bg-zinc-800 border border-black shadow-xs hover:shadow-md"
+              className="btn-tactile px-3 sm:px-4 py-1.5 rounded-full text-xs font-medium text-white bg-black hover:bg-zinc-800 border border-black shadow-xs hover:shadow-md whitespace-nowrap"
             >
               Get Started
             </button>
@@ -101,7 +101,7 @@ const Home = () => {
           onMouseLeave={() =>
             setHeroGlow((prev) => ({ ...prev, active: false }))
           }
-          className="fade-up w-full rounded-2xl md:rounded-3xl p-8 sm:p-14 md:p-20 relative overflow-hidden bg-silk-iridescent silk-sheen border border-purple-200/50 shadow-xl shadow-purple-200/20 min-h-[500px] md:min-h-[560px] flex flex-col justify-center"
+          className="fade-up w-full rounded-2xl md:rounded-3xl p-6 sm:p-14 md:p-20 relative overflow-hidden bg-silk-iridescent silk-sheen border border-purple-200/50 shadow-xl shadow-purple-200/20 min-h-[400px] sm:min-h-[500px] md:min-h-[560px] flex flex-col justify-center"
         >
           <div
             aria-hidden="true"

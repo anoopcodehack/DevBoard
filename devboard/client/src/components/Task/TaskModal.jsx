@@ -844,7 +844,7 @@ ${task.snippets
         if (e.target === e.currentTarget) handleClose();
       }}
     >
-      <div className="modal-panel bg-white border border-zinc-200 rounded-xl w-full max-w-lg overflow-hidden text-zinc-900">
+      <div className="modal-panel bg-white border border-zinc-200 rounded-xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden text-zinc-900">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50">
           <div className="flex items-center gap-2">
             <h2 className="font-semibold text-zinc-900 text-sm font-mono-code">
@@ -1975,7 +1975,7 @@ ${task.snippets
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-t border-zinc-200 bg-zinc-50">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t border-zinc-200 bg-zinc-50">
           <div className="flex items-center gap-1">
             {task && (
               <button

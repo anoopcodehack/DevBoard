@@ -518,7 +518,7 @@ const Column = ({
           <div
             ref={provided.innerRef}
             {...provided.droppableProps}
-            className={`flex flex-col gap-2 rounded-xl p-2.5 transition-colors flex-1 min-h-[450px] bg-zinc-100/90 border border-zinc-200/90 ${snapshot.isDraggingOver
+            className={`flex flex-col gap-2 rounded-xl p-2.5 transition-colors flex-1 min-h-[180px] md:min-h-[450px] bg-zinc-100/90 border border-zinc-200/90 ${snapshot.isDraggingOver
                 ? "bg-blue-50/80 border-blue-400 ring-1 ring-blue-400/20"
                 : ""
               }`}

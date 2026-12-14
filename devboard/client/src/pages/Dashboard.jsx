@@ -1784,9 +1784,9 @@ ${stuck
   ];
 
   return (
-    <div className="flex flex-col h-screen bg-[#f8f9fc] text-zinc-900 font-sans overflow-hidden">
+    <div className="flex flex-col min-h-screen md:h-screen bg-[#f8f9fc] text-zinc-900 font-sans overflow-x-hidden md:overflow-hidden">
       {/* Top Navbar: Clean Light Theme (Wraps cleanly without horizontal clipping) */}
-      <header className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-white border-b border-zinc-200/90 gap-2.5 shrink-0 z-20">
+      <header className="flex flex-wrap items-center justify-between px-3 sm:px-4 py-2 sm:py-2.5 bg-white border-b border-zinc-200/90 gap-2 sm:gap-2.5 shrink-0 z-20">
         {/* Left: Brand & Stats */}
         <div className="flex items-center flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -1862,7 +1862,7 @@ ${stuck
         </div>
 
         {/* Center: Search & Filter */}
-        <div className="flex-1 min-w-[200px] max-w-sm mx-auto w-full no-print">
+        <div className="flex-1 min-w-[140px] sm:min-w-[200px] max-w-sm mx-auto w-full no-print">
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
               <SearchIcon className="w-3.5 h-3.5" />
@@ -2392,7 +2392,7 @@ ${stuck
       </div>
 
       {/* Main Kanban Workspace */}
-      <main className="flex-1 overflow-hidden relative">
+      <main className="flex-1 overflow-y-auto md:overflow-hidden relative">
         <BoardZoomContext.Provider value={boardZoom}>
           <KanbanBoard
             tasks={tasks}
@@ -2714,7 +2714,7 @@ ${stuck
             if (e.target === e.currentTarget) setShowProfileModal(false);
           }}
         >
-          <div className="modal-panel bg-white border border-zinc-200 rounded-2xl w-full max-w-md overflow-hidden">
+          <div className="modal-panel bg-white border border-zinc-200 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 bg-zinc-50">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-black text-white flex items-center justify-center text-sm font-bold font-mono-code">

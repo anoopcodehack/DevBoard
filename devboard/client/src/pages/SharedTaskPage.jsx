@@ -116,10 +116,10 @@ const SharedTaskPage = () => {
     <div className="min-h-screen bg-[#f8f9fc] text-zinc-900 font-sans flex flex-col">
       {/* Public Header */}
       <header className="w-full bg-white/90 backdrop-blur-md border-b border-zinc-200 sticky top-0 z-20">
-        <div className="max-w-4xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link to="/" className="flex items-center gap-2">
-              <span className="font-extrabold text-base tracking-tight text-black uppercase">
+        <div className="max-w-4xl mx-auto px-4 sm:px-5 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link to="/" className="flex items-center gap-1.5 sm:gap-2">
+              <span className="font-extrabold text-sm sm:text-base tracking-tight text-black uppercase">
                 DEVBOARD
               </span>
               <span className="w-2 h-3.5 bg-black inline-block" />
@@ -129,35 +129,35 @@ const SharedTaskPage = () => {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleCloneToBoard}
               disabled={cloning}
-              className="btn-tactile px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium disabled:opacity-50"
+              className="btn-tactile px-3 sm:px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-[11px] sm:text-xs font-medium disabled:opacity-50 whitespace-nowrap"
             >
               {cloning ? "Cloning..." : "Clone to My Board"}
             </button>
             {user ? (
               <Link
                 to="/"
-                className="btn-tactile px-3.5 py-1.5 rounded-full bg-black text-white text-xs font-medium"
+                className="btn-tactile px-3 sm:px-3.5 py-1.5 rounded-full bg-black text-white text-[11px] sm:text-xs font-medium whitespace-nowrap"
               >
-                Open My Board →
+                Open Board →
               </Link>
             ) : (
               <>
                 <Link
                   to="/login"
-                  className="px-3 py-1.5 rounded-full text-xs font-medium text-zinc-700 hover:text-black"
+                  className="hidden sm:inline-block px-3 py-1.5 rounded-full text-xs font-medium text-zinc-700 hover:text-black"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/login?mode=signup"
-                  className="btn-tactile px-3.5 py-1.5 rounded-full bg-black hover:bg-zinc-800 text-white text-xs font-medium"
+                  className="btn-tactile px-3 sm:px-3.5 py-1.5 rounded-full bg-black hover:bg-zinc-800 text-white text-[11px] sm:text-xs font-medium whitespace-nowrap"
                 >
-                  Try DevBoard Free →
+                  Try Free →
                 </Link>
               </>
             )}

@@ -147,7 +147,7 @@ const PomodoroTimer = ({ activeTaskTitle, onSessionComplete }) => {
   }, [isRunning, timeLeft, activeTaskTitle, format]);
 
   return (
-    <div className="flex items-center justify-between gap-4 bg-white px-4 py-2 border-b border-zinc-200 text-xs select-none">
+    <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 bg-white px-3 sm:px-4 py-2 border-b border-zinc-200 text-xs select-none">
       <div className="flex items-center gap-2.5 shrink-0">
         <div className={`p-1 rounded-md ${isBreak ? "bg-emerald-50 text-emerald-600 border border-emerald-200" : isRunning ? "bg-blue-50 text-blue-600 border border-blue-200 animate-pulse" : "bg-zinc-100 text-zinc-500 border border-zinc-200"}`}>
           <TimerIcon className="w-3.5 h-3.5" />
@@ -202,12 +202,12 @@ const PomodoroTimer = ({ activeTaskTitle, onSessionComplete }) => {
           {ambient ? (
             <>
               <Volume2Icon className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Audio on</span>
+              <span className="hidden sm:inline">Audio on</span>
             </>
           ) : (
             <>
               <VolumeXIcon className="w-3.5 h-3.5 text-zinc-500" />
-              <span>Audio off</span>
+              <span className="hidden sm:inline">Audio off</span>
             </>
           )}
         </button>

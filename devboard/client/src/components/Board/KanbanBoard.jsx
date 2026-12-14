@@ -10,6 +10,12 @@ import { LogoIcon, SearchIcon, PlusIcon, XIcon } from "../common/Icons";
 import { useBoardZoom } from "../../utils/boardZoom";
 
 const COLUMNS = ["backlog", "inprogress", "review", "done"];
+const MOBILE_COL_LABELS = {
+  backlog: "Backlog",
+  inprogress: "In Progress",
+  review: "In Review",
+  done: "Done",
+};
 
 const KanbanBoard = ({
   tasks: filteredTasks,
@@ -39,6 +45,7 @@ const KanbanBoard = ({
 
   const [showinput, setShowinput] = useState(false);
   const [columnName, setColumnName] = useState("");
+  const [mobileCol, setMobileCol] = useState("all");
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -317,8 +324,40 @@ const KanbanBoard = ({
         </div>
       )}
 
+      {/* Mobile Column Quick-Filter Bar */}
+      <div className="md:hidden flex items-center gap-1.5 px-3 py-2 bg-white border-b border-zinc-200 overflow-x-auto no-print">
+        <button
+          type="button"
+          onClick={() => setMobileCol("all")}
+          className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-mono-code border transition ${
+            mobileCol === "all"
+              ? "bg-black text-white border-black"
+              : "bg-zinc-50 text-zinc-700 border-zinc-200"
+          }`}
+        >
+          All ({displayedTasks.length})
+        </button>
+        {visibleColumns.map((col) => {
+          const count = getTasksByStatus(col).length;
+          return (
+            <button
+              key={col}
+              type="button"
+              onClick={() => setMobileCol(col)}
+              className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-mono-code border transition ${
+                mobileCol === col
+                  ? "bg-black text-white border-black"
+                  : "bg-zinc-50 text-zinc-700 border-zinc-200"
+              }`}
+            >
+              {MOBILE_COL_LABELS[col] || col} ({count})
+            </button>
+          );
+        })}
+      </div>
+
       <DragDropContext onDragEnd={onDragEnd}>
-        <div className="board flex flex-col md:flex-row gap-4 p-5 overflow-x-hidden md:overflow-x-auto overflow-y-auto h-full min-h-[calc(100vh-140px)] bg-[var(--bg)]">
+        <div className="board flex flex-col md:flex-row gap-4 p-3 sm:p-5 overflow-x-hidden md:overflow-x-auto overflow-y-auto h-full min-h-[320px] md:min-h-[calc(100vh-140px)] bg-[var(--bg)]">
           {totalTasks > 0 && isEmpty ? (
             <div className="flex flex-col items-center justify-center w-full py-16 text-center my-auto">
               <div className="w-10 h-10 rounded-lg bg-zinc-200/80 text-zinc-600 flex items-center justify-center mb-3">
@@ -358,22 +397,30 @@ const KanbanBoard = ({
           ) : (
             <>
               {visibleColumns.map((col) => (
-                <Column
+                <div
                   key={col}
-                  columnId={col}
-                  tasks={getTasksByStatus(col)}
-                  onSelectTask={onSelectTask}
-                  onStartFlow={onStartFlow}
-                  onAddTask={handleAddTask}
-                  isActive={columns.indexOf(col) === activeCol}
-                  columns={columns}
-                />
+                  className={
+                    mobileCol !== "all" && mobileCol !== col
+                      ? "hidden md:block"
+                      : "block"
+                  }
+                >
+                  <Column
+                    columnId={col}
+                    tasks={getTasksByStatus(col)}
+                    onSelectTask={onSelectTask}
+                    onStartFlow={onStartFlow}
+                    onAddTask={handleAddTask}
+                    isActive={columns.indexOf(col) === activeCol}
+                    columns={columns}
+                  />
+                </div>
               ))}
 
               {/* Add Column Button */}
               <div
                 style={zoom !== 1 ? { zoom } : undefined}
-                className="flex-shrink-0 w-72 hidden md:flex items-start"
+                className="flex-shrink-0 w-full md:w-72 flex items-start pb-6 md:pb-0"
               >
                 <button
                   type="button"
