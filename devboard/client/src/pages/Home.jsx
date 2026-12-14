@@ -249,8 +249,30 @@ const Home = () => {
       </main>
 
       <footer className="border-t border-zinc-800 bg-black py-8 px-6 text-center text-xs text-zinc-300 font-mono-code">
-        DevBoard · Open source Kanban for developers with code snippets, GitHub
-        sync &amp; Pomodoro timer
+          <span>
+          DevBoard · Open source Kanban for developers with code snippets, GitHub
+          sync &amp; Pomodoro timer
+          </span>
+
+          <div className="flex items-center justify-center gap-4 mt-3 text-zinc-400">
+            <a
+            href="https://github.com/anoopcodehack/DevBoard"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-white transition"
+            >
+            GitHub
+            </a>
+
+            <a
+            href="https://github.com/anoopcodehack/DevBoard/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-white transition"
+            >
+            Issues
+            </a>
+          </div>
       </footer>
     </div>
   );
