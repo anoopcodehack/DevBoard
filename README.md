@@ -27,7 +27,8 @@ Generic task boards are designed for managers, not software engineers. DevBoard 
 - **Paste Stack Trace → Instant Bug Card** — Paste a Node/JS/Python error log or stack trace directly into the Task Modal to auto-extract the error title, top stack frame, file/line hint, priority, and debugging subtasks
 - **Zero-Click Git Commit & PR Sync** — Import open GitHub issues, auto-create tasks (`#task`, `#todo`, `#urgent`), or move existing tasks automatically from commits and PRs (`wip #DB-xxxx` → In Progress, `review #DB-xxxx` / PR opened → In Review, `fixes #DB-xxxx` / PR merged → Done)
 - **Subtasks & Start Flow Focus Mode** — Break tasks down into checkable subtasks and launch an isolated Flow Mode view combining a dedicated Pomodoro timer, subtask checklist, live snippet runner, and auto-logged Standup entries
-- **DevBoard CLI (`// TODO:` Scanner) & Personal API Tokens** — Generate a `db_live_` bearer token in your Developer Profile and run `node cli/index.js add`, `list`, or `scan ./src` to turn `// TODO:` and `// FIXME:` comments with code context straight into Kanban cards
+- **DevBoard CLI (`capture` Crash-to-Card & `// TODO:` Scanner)** — Generate a `db_live_` bearer token in your Developer Profile and run `node cli/index.js capture -- npm test` to automatically capture failing stack traces + local source lines into bug cards, or `scan ./src` to turn `// TODO:` comments into tasks
+- **Shareable Live Repro Cards (`/share/:shareId`)** — Toggle **Share Public Link** on any card to share a login-free read-only URL where teammates can view reproduction steps and execute JS/HTML/CSS snippets live in the browser
 - **AI Task Helpers** — Generate task descriptions, score task complexity (`1–10`), and suggest code tags using Google Gemini (with optional Anthropic Claude support for complexity scoring)
 - **Pomodoro & Velocity Analytics** — 25/5 minute focus cycles with ambient rain audio, Activity Velocity heatmap, Sprint Burndown chart, Analytics dashboard, and XP/Level progression
 - **Real-Time Collaboration** — Live board updates, online user count, team activity ticker, and pair-programming session links via Socket.IO
@@ -152,7 +153,7 @@ Include `#task` or `#todo` in a commit message to create a Backlog card (`#urgen
 |---|---|
 | `/api/v1/health` | `GET` server, memory & MongoDB status |
 | `/api/v1/auth` | `POST /register`, `POST /login`, `GET /github/status`, `GET /github`, `POST /github/exchange`, `GET /me`, `PUT /profile`, `POST /api-token`, `POST /logout-all` |
-| `/api/v1/tasks` | `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/snippets`, `PATCH /:id/pomodoro` |
+| `/api/v1/tasks` | `GET /`, `GET /public/:shareId`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/share`, `POST /:id/snippets`, `PATCH /:id/pomodoro` |
 | `/api/v1/sprints` | `GET /active` |
 | `/api/v1/github` | `GET /issues?repo=owner/repo`, `POST /import`, `POST /webhook` |
 | `/api/v1/ai` | `POST /generate-description`, `POST /complexity`, `POST /suggest-tags` |

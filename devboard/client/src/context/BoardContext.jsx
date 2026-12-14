@@ -338,6 +338,20 @@ export const BoardProvider = ({ children }) => {
     setAllTasks((prev) => prev.map((t) => (t._id === taskId ? data : t)));
   };
 
+  const toggleShareTask = async (taskId, enabled) => {
+    const { data } = await axios.post(
+      `/api/v1/tasks/${taskId}/share`,
+      typeof enabled === "boolean" ? { enabled } : {},
+      authHeaders(),
+    );
+    if (data?.task) {
+      setAllTasks((prev) =>
+        prev.map((t) => (String(t._id) === String(taskId) ? data.task : t)),
+      );
+    }
+    return data;
+  };
+
   const login = (userData) => {
     const formattedUser = userData.token
       ? userData
@@ -438,6 +452,7 @@ export const BoardProvider = ({ children }) => {
         updateTask,
         deleteTask,
         addSnippet,
+        toggleShareTask,
         login,
         updateUser,
         logout,

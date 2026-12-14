@@ -7,7 +7,10 @@
  *   DEVBOARD_TOKEN=db_live_xxx node cli/index.js add "Fix auth race" --priority=high --tags=auth,bug --code="src/auth.js:12"
  *   DEVBOARD_TOKEN=db_live_xxx node cli/index.js list
  *   DEVBOARD_TOKEN=db_live_xxx node cli/index.js scan ./src --dry-run
+ *   npm test 2>&1 | DEVBOARD_TOKEN=db_live_xxx node cli/index.js capture
+ *   DEVBOARD_TOKEN=db_live_xxx node cli/index.js capture -- node app.js
  */
+const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
@@ -170,6 +173,142 @@ function scanTodosInDir(targetDir) {
   return findings;
 }
 
+function readStdin() {
+  return new Promise((resolve) => {
+    if (process.stdin.isTTY) {
+      resolve("");
+      return;
+    }
+    let data = "";
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (chunk) => {
+      process.stdout.write(chunk);
+      data += chunk;
+    });
+    process.stdin.on("end", () => resolve(data));
+  });
+}
+
+function findBestSourceLocation(rawText) {
+  const candidates = [];
+  const patterns = [
+    /at\s+(?:[^\s(]+\s+\()?((?:file:\/\/\/)?[^()\r\n]+\.(?:jsx?|tsx?|mjs|cjs|py|go|rs|java)):(\d+)/gi,
+    /File\s+"([^"\r\n]+)",\s+line\s+(\d+)/gi,
+    /([A-Za-z]:\\[^:\r\n]+\.(?:jsx?|tsx?|mjs|cjs|py|go)|[A-Za-z0-9_./-]+\.(?:jsx?|tsx?|mjs|cjs|py|go)):(\d+)/gi,
+  ];
+
+  for (const regex of patterns) {
+    regex.lastIndex = 0;
+    let match;
+    while ((match = regex.exec(rawText)) !== null) {
+      let filePath = match[1].replace(/^file:\/\/\//i, "");
+      if (process.platform === "win32" && /^\/[A-Za-z]:/.test(filePath)) {
+        filePath = filePath.slice(1);
+      }
+      const lineNum = Number(match[2]);
+      if (!filePath || !Number.isFinite(lineNum)) continue;
+      if (/^node:|internal\//i.test(filePath)) continue;
+      candidates.push({ filePath, lineNum });
+    }
+  }
+
+  // Prefer workspace user files over node_modules
+  const userCandidates = candidates.filter((c) => !/node_modules/i.test(c.filePath));
+  const ordered = [...userCandidates, ...candidates];
+
+  for (const c of ordered) {
+    const resolved = path.isAbsolute(c.filePath)
+      ? c.filePath
+      : path.resolve(process.cwd(), c.filePath);
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+      return { ...c, resolved };
+    }
+  }
+  return ordered[0] ? { ...ordered[0], resolved: null } : null;
+}
+
+function parseCrashOutput(rawText, customTitle) {
+  const text = String(rawText || "").trim();
+  if (!text) return null;
+
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trimEnd())
+    .filter(Boolean);
+
+  const errLine = lines.find((l) =>
+    /\b([A-Z][A-Za-z]*Error|Exception|ECONNREFUSED|ENOENT|ERR_[A-Z_]+|FAIL)\b/.test(l)
+  );
+  const pyErrLine =
+    lines[0]?.startsWith("Traceback") && lines.length > 1
+      ? lines[lines.length - 1]
+      : null;
+
+  const headline = (customTitle || pyErrLine || errLine || lines[0] || "Command failure")
+    .replace(/^Error:\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const title = (
+    headline.toLowerCase().startsWith("fix ") ? headline : `Fix ${headline}`
+  ).slice(0, 100);
+
+  const loc = findBestSourceLocation(text);
+  const displayLoc = loc
+    ? `${path.relative(process.cwd(), loc.resolved || loc.filePath).replace(/\\/g, "/")}:${loc.lineNum}`
+    : "";
+
+  const snippets = [];
+  if (loc?.resolved && fs.existsSync(loc.resolved)) {
+    try {
+      const srcLines = fs.readFileSync(loc.resolved, "utf8").split(/\r?\n/);
+      const start = Math.max(0, loc.lineNum - 5);
+      const end = Math.min(srcLines.length, loc.lineNum + 4);
+      const excerpt = srcLines
+        .slice(start, end)
+        .map((line, i) => {
+          const num = start + i + 1;
+          const mark = num === loc.lineNum ? ">" : " ";
+          return `${mark}${String(num).padStart(4, " ")} | ${line}`;
+        })
+        .join("\n");
+      snippets.push({
+        language: extToLanguage(path.extname(loc.resolved)),
+        code: excerpt,
+      });
+    } catch {
+      // Ignore unreadable files
+    }
+  }
+
+  snippets.push({
+    language: "bash",
+    code: lines.slice(0, 25).join("\n"),
+  });
+
+  return {
+    title,
+    description: [
+      `Captured from terminal failure: ${headline}`,
+      displayLoc ? `Source: ${displayLoc}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n")
+      .slice(0, 500),
+    priority: "high",
+    status: "backlog",
+    tags: ["bug", "cli-capture"],
+    snippets,
+    subtasks: [
+      {
+        text: displayLoc ? `Inspect ${displayLoc}` : "Inspect terminal failure log",
+        done: false,
+      },
+      { text: "Fix root cause & re-run failing command", done: false },
+    ],
+  };
+}
+
 function printHelp() {
   console.log(`DevBoard CLI
 
@@ -177,6 +316,7 @@ Commands:
   add "<title>" [--status=backlog|inprogress|review|done] [--priority=low|medium|high] [--tags=a,b] [--code="snippet"] [--lang=javascript]
   list [--status=backlog|inprogress|review|done]
   scan [dir] [--dry-run] [--limit=10] [--status=backlog]
+  capture [--title="..."] [-- <command...>]   Capture failing command or piped stderr into a bug card
 
 Environment / Config:
   DEVBOARD_TOKEN   Personal API token (db_live_...)
@@ -289,6 +429,50 @@ async function main() {
       console.log(`Created #DB-${String(created._id).slice(-4)} -> ${title}`);
     }
     console.log(`Done: created ${createdCount} new DevBoard task(s).`);
+    return;
+  }
+
+  if (command === "capture") {
+    const dashIdx = rest.indexOf("--");
+    let rawOutput = "";
+    let exitCode = 0;
+    let captureTitle = typeof flags.title === "string" ? flags.title : "";
+
+    if (dashIdx !== -1 && rest.slice(dashIdx + 1).length > 0) {
+      const cmdArgs = rest.slice(dashIdx + 1);
+      const commandLine = cmdArgs
+        .map((arg) => (/[\s"]/g.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg))
+        .join(" ");
+      const res = spawnSync(commandLine, {
+        encoding: "utf8",
+        shell: true,
+      });
+      if (res.stdout) process.stdout.write(res.stdout);
+      if (res.stderr) process.stderr.write(res.stderr);
+      exitCode = typeof res.status === "number" ? res.status : 1;
+      rawOutput = `${res.stderr || ""}\n${res.stdout || ""}`.trim();
+      if (exitCode === 0 && !flags.force) {
+        console.log("DevBoard capture: command succeeded (no card created).");
+        return;
+      }
+    } else {
+      rawOutput = await readStdin();
+    }
+
+    const payload = parseCrashOutput(rawOutput, captureTitle);
+    if (!payload) {
+      console.log("DevBoard capture: empty input, nothing captured.");
+      process.exit(exitCode);
+    }
+
+    const created = await apiRequest(config, "/api/v1/tasks", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    console.log(
+      `Captured #DB-${String(created._id).slice(-4)} [${created.priority}/${created.status}] ${created.title}`
+    );
+    if (exitCode !== 0) process.exit(exitCode);
     return;
   }
 

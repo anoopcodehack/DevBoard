@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const express = require("express");
 const router = express.Router();
 const Task = require("../models/Task");
@@ -43,6 +44,41 @@ router.get("/", protect, async (req, res) => {
   }
 });
 
+// GET /api/tasks/public/:shareId — unauthenticated read-only shared Repro Card
+router.get("/public/:shareId", async (req, res) => {
+  try {
+    const shareId = String(req.params.shareId || "").trim();
+    if (!shareId || !/^[a-f0-9]{12,32}$/i.test(shareId)) {
+      return res.status(404).json({ message: "Shared card not found" });
+    }
+
+    const task = await Task.findOne({ shareId, isPublic: true })
+      .populate("owner", "name")
+      .lean();
+    if (!task) {
+      return res.status(404).json({ message: "Shared card not found or sharing is disabled" });
+    }
+
+    // Strictly return safe public repro fields (never emails, webhooks, tokens, or notes)
+    return res.json({
+      _id: task._id,
+      shareId: task.shareId,
+      title: task.title,
+      description: task.description || "",
+      status: task.status,
+      priority: task.priority,
+      tags: Array.isArray(task.tags) ? task.tags : [],
+      snippets: Array.isArray(task.snippets) ? task.snippets : [],
+      subtasks: Array.isArray(task.subtasks) ? task.subtasks : [],
+      authorName: task.owner?.name || "DevBoard Developer",
+      createdAt: task.createdAt,
+      updatedAt: task.updatedAt,
+    });
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+});
+
 // GET /api/tasks/:id — get one task and record the viewer once
 router.get("/:id", protect, async (req, res) => {
   try {
@@ -79,6 +115,8 @@ router.post("/", protect, async (req, res) => {
     const taskData = { ...req.body };
     delete taskData.seenBy;
     delete taskData.owner;
+    delete taskData.isPublic;
+    delete taskData.shareId;
     const task = await Task.create({
       ...taskData,
       owner: req.user._id,
@@ -136,6 +174,8 @@ router.put("/:id", protect, async (req, res) => {
     const updates = { ...req.body };
     delete updates.seenBy;
     delete updates.owner;
+    delete updates.isPublic;
+    delete updates.shareId;
     delete updates.previousStatus;
     delete updates.titleHistory;
     Object.assign(task, updates);
@@ -227,6 +267,36 @@ router.patch("/:id/pomodoro", protect, async (req, res) => {
     );
     emitToTaskUsers(req.app, task, "task:updated", task);
     res.json(task);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// POST /api/tasks/:id/share — enable or disable public read-only Repro link
+router.post("/:id/share", protect, async (req, res) => {
+  try {
+    const task = await Task.findById(req.params.id);
+    if (!task || !canAccessTask(task, req.user._id)) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    const nextPublic =
+      typeof req.body?.enabled === "boolean" ? req.body.enabled : !task.isPublic;
+    task.isPublic = nextPublic;
+    if (nextPublic && !task.shareId) {
+      task.shareId = crypto.randomBytes(8).toString("hex");
+    }
+
+    await task.save();
+    await task.populate("assignee", "name email avatar");
+    await task.populate("assigneeHistory.user", "name email avatar");
+    emitToTaskUsers(req.app, task, "task:updated", task);
+
+    res.json({
+      isPublic: task.isPublic,
+      shareId: task.shareId,
+      task,
+    });
   } catch (err) {
     res.status(400).json({ message: err.message });
   }

@@ -214,8 +214,20 @@ const TaskModal = ({
   const [confirmClose, setConfirmClose] = useState(false);
   const [reassigningTo, setReassigningTo] = useState("");
   const [showQR, setShowQR] = useState(false);
-  const taskShareUrl = task ? `${window.location.origin}/task/${task._id}` : "";
-  const { deleteTask, addTask, allTasks, user } = useBoard();
+  const [sharingLoading, setSharingLoading] = useState(false);
+  const { deleteTask, addTask, allTasks, user, toggleShareTask } = useBoard();
+  const liveTask = task?._id
+    ? allTasks.find((item) => String(item._id) === String(task._id)) || task
+    : task;
+  const isPublicShared = Boolean(liveTask?.isPublic && liveTask?.shareId);
+  const publicShareUrl = isPublicShared
+    ? `${window.location.origin}/share/${liveTask.shareId}`
+    : "";
+  const taskShareUrl = isPublicShared
+    ? publicShareUrl
+    : task
+      ? `${window.location.origin}/task/${task._id}`
+      : "";
   const teamMembers = useMemo(() => {
     const members = new Map();
     (allTasks || []).forEach((item) => {
@@ -868,18 +880,71 @@ ${task.snippets
             <span>
               Updated {timeAgo(task.updatedAt)} · Created {timeAgo(task.createdAt)}
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                const ref = `#DB-${String(task._id).slice(-4)}`;
-                navigator.clipboard.writeText(`wip ${ref}: ${task.title}`);
-                toast.success(`Copied: wip ${ref}`);
-              }}
-              title="Copy Git commit keyword to auto-move this card via webhook"
-              className="text-[10px] font-mono-code text-zinc-600 hover:text-zinc-900 bg-white border border-zinc-200 px-2 py-0.5 rounded"
-            >
-              git: wip #DB-{String(task._id).slice(-4)}
-            </button>
+            <div className="flex items-center flex-wrap gap-1.5">
+              {toggleShareTask && (
+                <>
+                  <button
+                    type="button"
+                    disabled={sharingLoading}
+                    onClick={async () => {
+                      setSharingLoading(true);
+                      try {
+                        const res = await toggleShareTask(task._id, !isPublicShared);
+                        if (res?.isPublic && res?.shareId) {
+                          const url = `${window.location.origin}/share/${res.shareId}`;
+                          await navigator.clipboard?.writeText(url).catch(() => {});
+                          toast.success("Public Repro Link enabled & copied");
+                        } else {
+                          toast.info("Public sharing turned off");
+                        }
+                      } catch {
+                        toast.error("Could not update sharing state");
+                      } finally {
+                        setSharingLoading(false);
+                      }
+                    }}
+                    title={
+                      isPublicShared
+                        ? "Public link is active (click to make private)"
+                        : "Generate a read-only public link anyone can view & run"
+                    }
+                    className={`text-[10px] font-mono-code px-2 py-0.5 rounded border transition ${
+                      isPublicShared
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-medium"
+                        : "bg-white text-zinc-600 hover:text-zinc-900 border-zinc-200"
+                    }`}
+                  >
+                    {sharingLoading
+                      ? "Sharing..."
+                      : isPublicShared
+                        ? "Public: ON"
+                        : "Share Public Link"}
+                  </button>
+                  {isPublicShared && (
+                    <a
+                      href={publicShareUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[10px] font-mono-code text-blue-600 hover:underline bg-blue-50 border border-blue-200 px-2 py-0.5 rounded"
+                    >
+                      Open Repro ↗
+                    </a>
+                  )}
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const ref = `#DB-${String(task._id).slice(-4)}`;
+                  navigator.clipboard.writeText(`wip ${ref}: ${task.title}`);
+                  toast.success(`Copied: wip ${ref}`);
+                }}
+                title="Copy Git commit keyword to auto-move this card via webhook"
+                className="text-[10px] font-mono-code text-zinc-600 hover:text-zinc-900 bg-white border border-zinc-200 px-2 py-0.5 rounded"
+              >
+                git: wip #DB-{String(task._id).slice(-4)}
+              </button>
+            </div>
           </div>
         )}
 
@@ -1941,10 +2006,12 @@ ${task.snippets
             {task && (
               <button
                 onClick={() => {
-                  navigator.clipboard.writeText(
-                    `${window.location.origin}/task/${task._id}`,
+                  navigator.clipboard.writeText(taskShareUrl);
+                  toast.success(
+                    isPublicShared
+                      ? "Public Repro Link copied to clipboard"
+                      : "Share link copied to clipboard",
                   );
-                  toast.success("Share link copied to clipboard");
                 }}
                 title="Copy share link"
                 className="p-1.5 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/70 rounded-lg transition"

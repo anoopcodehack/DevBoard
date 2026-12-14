@@ -94,6 +94,8 @@ const taskSchema = new mongoose.Schema(
         done: { type: Boolean, default: false },
       },
     ],
+    isPublic: { type: Boolean, default: false },
+    shareId: { type: String, default: undefined },
   },
   { timestamps: true },
 );
@@ -103,6 +105,7 @@ const taskSchema = new mongoose.Schema(
 taskSchema.index({ order: 1 });
 taskSchema.index({ owner: 1, order: 1 });
 taskSchema.index({ githubCommitSha: 1 }, { unique: true, sparse: true });
+taskSchema.index({ shareId: 1 }, { unique: true, sparse: true });
 
 // Normalize tags at the API boundary: trim whitespace, drop empties, dedupe.
 // Tags arrive from the modal, GitHub import, and AI suggestions — whitespace

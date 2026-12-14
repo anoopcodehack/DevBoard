@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import TaskPage from "./pages/TaskPage";
+import SharedTaskPage from "./pages/SharedTaskPage";
 import Analytics from "./pages/Analytics";
 import OfflineBanner from "./components/common/OfflineBanner";
 import IntroLoader from "./components/common/IntroLoader";
@@ -28,6 +29,7 @@ const AppRoutes = () => (
     <Route path="/" element={<RootRoute />} />
     <Route path="/analytics" element={<PrivateRoute><Analytics /></PrivateRoute>}/>
     <Route path="/task/:id" element={<PrivateRoute><TaskPage /></PrivateRoute>} />
+    <Route path="/share/:shareId" element={<SharedTaskPage />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
