@@ -912,6 +912,17 @@ const Dashboard = () => {
         (e.ctrlKey || e.metaKey) &&
         !e.altKey &&
         !e.shiftKey &&
+        e.key === "0"
+      ) {
+        e.preventDefault();
+        changeZoom(1);
+        toast.info("Board zoom reset to 100%");
+        return;
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
         e.key.toLowerCase() === "k"
       ) {
         e.preventDefault();
