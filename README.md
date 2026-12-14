@@ -28,7 +28,9 @@ Generic task boards are designed for managers, not software engineers. DevBoard 
 - **Zero-Click Git Commit & PR Sync** — Import open GitHub issues, auto-create tasks (`#task`, `#todo`, `#urgent`), or move existing tasks automatically from commits and PRs (`wip #DB-xxxx` → In Progress, `review #DB-xxxx` / PR opened → In Review, `fixes #DB-xxxx` / PR merged → Done)
 - **Subtasks & Start Flow Focus Mode** — Break tasks down into checkable subtasks and launch an isolated Flow Mode view combining a dedicated Pomodoro timer, subtask checklist, live snippet runner, and auto-logged Standup entries
 - **DevBoard CLI (`capture` Crash-to-Card & `// TODO:` Scanner)** — Generate a `db_live_` bearer token in your Developer Profile and run `node cli/index.js capture -- npm test` to automatically capture failing stack traces + local source lines into bug cards, or `scan ./src` to turn `// TODO:` comments into tasks
-- **Shareable Live Repro Cards (`/share/:shareId`)** — Toggle **Share Public Link** on any card to share a login-free read-only URL where teammates can view reproduction steps and execute JS/HTML/CSS snippets live in the browser
+- **Shareable Live Repro Cards & 1-Click Clone (`/share/:shareId`)** — Toggle **Share Public Link** on any card to share a login-free read-only URL where teammates can view reproduction steps, execute JS/HTML/CSS snippets live in the browser, and click **Clone to My Board**
+- **Built-in MCP Server (`devboard-mcp`) & Copy AI Prompt** — Connect DevBoard directly to Cursor, Claude Code, or Antigravity via stdio MCP (`list_tasks`, `get_task`, `create_task`, `move_task_status`, `toggle_subtask`), or copy structured task prompts in 1 click from any card
+- **Zero-Config CLI (`init`, `capture`, `scan`) & Discord/Slack Standups** — Run `node cli/index.js init` to configure `.devboardrc.json`, pipe crashes via `capture -- npm test`, or post daily standups straight to Discord/Slack webhooks
 - **AI Task Helpers** — Generate task descriptions, score task complexity (`1–10`), and suggest code tags using Google Gemini (with optional Anthropic Claude support for complexity scoring)
 - **Pomodoro & Velocity Analytics** — 25/5 minute focus cycles with ambient rain audio, Activity Velocity heatmap, Sprint Burndown chart, Analytics dashboard, and XP/Level progression
 - **Real-Time Collaboration** — Live board updates, online user count, team activity ticker, and pair-programming session links via Socket.IO
@@ -55,8 +57,9 @@ Generic task boards are designed for managers, not software engineers. DevBoard 
 DevBoard/
 └── devboard/
 devboard/
-├── package.json         # Root runner scripts & DevBoard CLI bin
-├── cli/index.js         # Zero-dependency CLI (add, list, scan // TODOs)
+├── package.json         # Root runner scripts & DevBoard CLI / MCP bins
+├── cli/index.js         # Zero-dependency CLI (init, add, list, scan, capture)
+├── cli/mcp.js           # Zero-dependency MCP server for Cursor / Claude / Antigravity
 ├── client/              # React + Vite + Tailwind frontend
 └── server/              # Express + Mongoose + Socket.IO API
 ```
@@ -152,8 +155,8 @@ Include `#task` or `#todo` in a commit message to create a Backlog card (`#urgen
 | Prefix | Endpoints |
 |---|---|
 | `/api/v1/health` | `GET` server, memory & MongoDB status |
-| `/api/v1/auth` | `POST /register`, `POST /login`, `GET /github/status`, `GET /github`, `POST /github/exchange`, `GET /me`, `PUT /profile`, `POST /api-token`, `POST /logout-all` |
-| `/api/v1/tasks` | `GET /`, `GET /public/:shareId`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/share`, `POST /:id/snippets`, `PATCH /:id/pomodoro` |
+| `/api/v1/auth` | `POST /register`, `POST /login`, `GET /github/status`, `GET /github`, `POST /github/exchange`, `GET /me`, `PUT /profile`, `POST /api-token`, `POST /standup-webhook`, `POST /logout-all` |
+| `/api/v1/tasks` | `GET /`, `GET /public/:shareId`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/share`, `POST /clone/:shareId`, `POST /:id/snippets`, `PATCH /:id/pomodoro` |
 | `/api/v1/sprints` | `GET /active` |
 | `/api/v1/github` | `GET /issues?repo=owner/repo`, `POST /import`, `POST /webhook` |
 | `/api/v1/ai` | `POST /generate-description`, `POST /complexity`, `POST /suggest-tags` |

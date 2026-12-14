@@ -352,6 +352,22 @@ export const BoardProvider = ({ children }) => {
     return data;
   };
 
+  const cloneSharedTask = async (shareId) => {
+    const { data } = await axios.post(
+      `/api/v1/tasks/clone/${shareId}`,
+      {},
+      authHeaders(),
+    );
+    if (data?._id) {
+      setAllTasks((prev) =>
+        prev.some((t) => String(t._id) === String(data._id))
+          ? prev
+          : [...prev, data],
+      );
+    }
+    return data;
+  };
+
   const login = (userData) => {
     const formattedUser = userData.token
       ? userData
@@ -453,6 +469,7 @@ export const BoardProvider = ({ children }) => {
         deleteTask,
         addSnippet,
         toggleShareTask,
+        cloneSharedTask,
         login,
         updateUser,
         logout,

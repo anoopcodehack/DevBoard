@@ -13,25 +13,8 @@
 const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
-
-const DEFAULT_API_URL = process.env.DEVBOARD_URL || "http://localhost:5000";
-const CONFIG_PATH = path.join(process.cwd(), ".devboardrc.json");
-
-function loadConfig() {
-  const envToken = process.env.DEVBOARD_TOKEN || "";
-  let fileConfig = {};
-  if (fs.existsSync(CONFIG_PATH)) {
-    try {
-      fileConfig = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
-    } catch {
-      fileConfig = {};
-    }
-  }
-  return {
-    apiUrl: (process.env.DEVBOARD_URL || fileConfig.apiUrl || DEFAULT_API_URL).replace(/\/+$/, ""),
-    token: envToken || fileConfig.token || "",
-  };
-}
+const readline = require("readline/promises");
+const { getConfigPath, loadConfig, apiRequest } = require("./client");
 
 function parseFlags(args) {
   const positional = [];
@@ -57,34 +40,6 @@ function parseFlags(args) {
     }
   }
   return { positional, flags };
-}
-
-async function apiRequest(config, endpoint, options = {}) {
-  if (!config.token) {
-    throw new Error(
-      "Missing API token. Set DEVBOARD_TOKEN=db_live_... or save {\"token\":\"db_live_...\"} in .devboardrc.json"
-    );
-  }
-  const url = `${config.apiUrl}${endpoint}`;
-  const res = await fetch(url, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${config.token}`,
-      ...(options.headers || {}),
-    },
-  });
-  const text = await res.text();
-  let data = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = { raw: text };
-  }
-  if (!res.ok) {
-    throw new Error(data?.message || `HTTP ${res.status} from ${endpoint}`);
-  }
-  return data;
 }
 
 const CODE_EXTENSIONS = new Set([
@@ -313,6 +268,7 @@ function printHelp() {
   console.log(`DevBoard CLI
 
 Commands:
+  init [--url=https://...] [--token=db_live_...]   Save .devboardrc.json & verify token
   add "<title>" [--status=backlog|inprogress|review|done] [--priority=low|medium|high] [--tags=a,b] [--code="snippet"] [--lang=javascript]
   list [--status=backlog|inprogress|review|done]
   scan [dir] [--dry-run] [--limit=10] [--status=backlog]
@@ -325,6 +281,44 @@ Environment / Config:
 `);
 }
 
+async function runInit(flags) {
+  let apiUrl = typeof flags.url === "string" ? flags.url.trim() : "";
+  let token = typeof flags.token === "string" ? flags.token.trim() : "";
+
+  if (!apiUrl || !token) {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      if (!apiUrl) {
+        const answer = await rl.question("DevBoard backend URL [http://localhost:5000]: ");
+        apiUrl = answer.trim() || "http://localhost:5000";
+      }
+      if (!token) {
+        const answer = await rl.question("Personal CLI Token (db_live_... from Profile): ");
+        token = answer.trim();
+      }
+    } finally {
+      rl.close();
+    }
+  }
+
+  apiUrl = apiUrl.replace(/\/+$/, "");
+  if (!token) throw new Error("Token is required to initialize DevBoard CLI.");
+
+  const me = await apiRequest({ apiUrl, token }, "/api/v1/auth/me");
+  const cfgPath = getConfigPath();
+  fs.writeFileSync(cfgPath, `${JSON.stringify({ apiUrl, token }, null, 2)}\n`, "utf8");
+
+  const gitignorePath = path.join(process.cwd(), ".gitignore");
+  if (fs.existsSync(gitignorePath)) {
+    const existing = fs.readFileSync(gitignorePath, "utf8");
+    if (!existing.split(/\r?\n/).some((line) => line.trim() === ".devboardrc.json")) {
+      fs.appendFileSync(gitignorePath, "\n.devboardrc.json\n", "utf8");
+    }
+  }
+
+  console.log(`Initialized .devboardrc.json — connected as ${me.name} (${me.email})`);
+}
+
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
   if (!command || command === "-h" || command === "--help") {
@@ -332,8 +326,13 @@ async function main() {
     process.exit(0);
   }
 
-  const config = loadConfig();
   const { positional, flags } = parseFlags(rest);
+  if (command === "init") {
+    await runInit(flags);
+    return;
+  }
+
+  const config = loadConfig();
 
   if (command === "add") {
     const title = positional.join(" ").trim();

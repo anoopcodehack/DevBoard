@@ -302,4 +302,44 @@ router.post("/:id/share", protect, async (req, res) => {
   }
 });
 
+// POST /api/tasks/clone/:shareId — clone a public Repro Card into signed-in user's board
+router.post("/clone/:shareId", protect, async (req, res) => {
+  try {
+    const shareId = String(req.params.shareId || "").trim();
+    if (!shareId || !/^[a-f0-9]{12,32}$/i.test(shareId)) {
+      return res.status(404).json({ message: "Shared card not found" });
+    }
+
+    const source = await Task.findOne({ shareId, isPublic: true }).lean();
+    if (!source) {
+      return res.status(404).json({ message: "Shared card not found or sharing is disabled" });
+    }
+
+    const cloned = await Task.create({
+      owner: req.user._id,
+      title: source.title,
+      description: source.description || "",
+      status: "backlog",
+      priority: source.priority || "medium",
+      tags: Task.sanitizeTags([...(source.tags || []), "cloned"]),
+      snippets: (source.snippets || []).map(({ language, code }) => ({
+        language: language || "javascript",
+        code,
+      })),
+      subtasks: (source.subtasks || []).map(({ text }) => ({
+        text,
+        done: false,
+      })),
+    });
+
+    await cloned.populate("assignee", "name email avatar");
+    emitToTaskUsers(req.app, cloned, "task:created", cloned);
+    broadcastActivity(req, cloned, "cloned", cloned.title);
+
+    res.status(201).json(cloned);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
 module.exports = router;

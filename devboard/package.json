@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Open source Kanban board for developers — code snippets, GitHub sync & Pomodoro timer",
   "bin": {
-    "devboard": "./cli/index.js"
+    "devboard": "./cli/index.js",
+    "devboard-mcp": "./cli/mcp.js"
   },
   "scripts": {
     "install:all": "npm install && cd server && npm install && cd ../client && npm install",

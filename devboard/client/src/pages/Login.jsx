@@ -51,6 +51,41 @@ const [capsLock, setCapsLock] = useState(false);
   }, []);
 
   useEffect(() => {
+    const cloneParam = searchParams.get("clone");
+    if (cloneParam) {
+      try {
+        localStorage.setItem("devboard_pending_clone", cloneParam);
+      } catch {}
+    }
+  }, [searchParams]);
+
+  const finishAuth = async (authPayload) => {
+    let pendingClone = null;
+    try {
+      pendingClone = localStorage.getItem("devboard_pending_clone");
+    } catch {}
+
+    if (pendingClone && authPayload?.token) {
+      try {
+        await axios.post(
+          `/api/v1/tasks/clone/${pendingClone}`,
+          {},
+          { headers: { Authorization: `Bearer ${authPayload.token}` } }
+        );
+      } catch {
+        // Continue to board even if shared link was revoked
+      } finally {
+        try {
+          localStorage.removeItem("devboard_pending_clone");
+        } catch {}
+      }
+    }
+
+    login(authPayload);
+    navigate("/", { replace: true });
+  };
+
+  useEffect(() => {
     const oauthErr = searchParams.get("oauth_error");
     if (oauthErr) {
       setError(OAUTH_ERRORS[oauthErr] || "GitHub sign-in failed.");
@@ -64,10 +99,9 @@ const [capsLock, setCapsLock] = useState(false);
     setLoading(true);
     axios
       .post("/api/v1/auth/github/exchange", { code: oauthCode })
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (cancelled) return;
-        login(data);
-        navigate("/", { replace: true });
+        await finishAuth(data);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -149,12 +183,10 @@ const [capsLock, setCapsLock] = useState(false);
       if (isRegister) {
         setSuccess("Account created successfully. Opening your workspace...");
         setTimeout(() => {
-          login(data);
-          navigate("/", { replace: true });
+          finishAuth(data);
         }, 700);
       } else {
-        login(data);
-        navigate("/", { replace: true });
+        await finishAuth(data);
       }
     } catch (err) {
       const apiErr = err.response?.data;

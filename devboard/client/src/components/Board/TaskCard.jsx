@@ -10,6 +10,8 @@ import { unzoomDragStyle, useBoardZoom } from "../../utils/boardZoom";
 import { timeAgo } from "../../utils/timeAgo";
 import { renderMentions } from "../../utils/mentions";
 import { isSessionUrl } from "../../utils/sessionUrl";
+import { buildAiPrompt } from "../../utils/buildAiPrompt";
+import { copyText } from "../../utils/copyText";
 import SnippetRunner, { isRunnableLanguage } from "../common/SnippetRunner";
 import {
   CodeIcon,
@@ -369,6 +371,19 @@ const TaskCard = ({
 
             {/* Quick action buttons (show on hover) */}
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button
+                type="button"
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  const ok = await copyText(buildAiPrompt(task));
+                  if (ok) toast.success("Copied AI prompt for Cursor / Claude");
+                }}
+                title="Copy structured AI agent prompt (for Cursor / Claude / Antigravity)"
+                className="p-1 rounded text-zinc-500 hover:text-purple-700 hover:bg-purple-50 transition"
+              >
+                <SparklesIcon className="w-3 h-3" />
+              </button>
+
               <button
                 type="button"
                 onClick={handleCopy}
@@ -765,6 +780,19 @@ className="w-full px-3 py-1.5 text-left text-zinc-800 hover:bg-zinc-100 flex ite
 <CopyIcon className="w-3.5 h-3.5 text-zinc-500" />
 <span>Copy link</span>
 </button>
+
+              <button
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  closeContextMenu();
+                  const ok = await copyText(buildAiPrompt(task));
+                  if (ok) toast.success("Copied AI prompt for Cursor / Claude");
+                }}
+                className="w-full px-3 py-1.5 text-left text-zinc-800 hover:bg-zinc-100 flex items-center gap-2 transition"
+              >
+                <SparklesIcon className="w-3.5 h-3.5 text-purple-600" />
+                <span>Copy AI Prompt</span>
+              </button>
 
               <button
                 onClick={(e) => {

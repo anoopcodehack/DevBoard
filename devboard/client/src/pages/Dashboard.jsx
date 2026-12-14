@@ -289,8 +289,9 @@ const Dashboard = () => {
   const [streak, setStreak] = useState(calculateStreak);
   const [showBurndown, setShowBurndown] = useState(false);
   const [standupCopied, setStandupCopied] = useState(false);
+  const [standupSending, setStandupSending] = useState(false);
 
-  const generateStandup = () => {
+  const buildStandupText = () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     yesterday.setHours(0, 0, 0, 0);
@@ -321,11 +322,36 @@ const Dashboard = () => {
         `[Flow Sessions] (${flowSessions.length}):\n${flowSessions.map((f) => `- ${f.title}`).join("\n")}`
       );
     }
-    const standup = sections.join("\n\n");
+    return sections.join("\n\n");
+  };
 
+  const generateStandup = () => {
+    const standup = buildStandupText();
     navigator.clipboard.writeText(standup);
     setStandupCopied(true);
     setTimeout(() => setStandupCopied(false), 2000);
+  };
+
+  const sendStandupWebhook = async () => {
+    const configuredUrl = (user?.webhookUrl || webhookUrl || "").trim();
+    if (!configuredUrl) {
+      setShowWebhookSettings(true);
+      toast.info("Add your Discord / Slack / Webhook URL to send Standup");
+      return;
+    }
+    setStandupSending(true);
+    try {
+      await axios.post(
+        "/api/v1/auth/standup-webhook",
+        { text: buildStandupText() },
+        webhookHeaders
+      );
+      toast.success("Standup sent to webhook!");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to send standup");
+    } finally {
+      setStandupSending(false);
+    }
   };
 
   const burndownData = useMemo(() => {
@@ -2121,6 +2147,17 @@ ${stuck
             )}
           </button>
 
+          <button
+            type="button"
+            onClick={sendStandupWebhook}
+            disabled={standupSending}
+            title="Post Daily Standup directly to Discord / Slack / Webhook"
+            className="px-2 py-1.5 rounded-lg border border-zinc-200 text-xs text-zinc-600 hover:text-black hover:bg-zinc-100 transition flex items-center gap-1 font-mono-code disabled:opacity-50"
+          >
+            <ExternalLinkIcon className="w-3 h-3" />
+            <span>{standupSending ? "Sending..." : "Post"}</span>
+          </button>
+
           {/* Export board as PDF */}
           <button
             type="button"
@@ -2840,14 +2877,43 @@ ${stuck
                       </button>
                     </div>
                     <p className="text-[10px] font-mono-code text-zinc-500">
-                      Copy now (shown once): <code>DEVBOARD_TOKEN={cliToken.slice(0, 14)}... node cli/index.js scan ./src</code>
+                      CLI setup: <code>node cli/index.js init --token={cliToken}</code>
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const apiOrigin =
+                          import.meta.env.VITE_API_URL?.trim()?.replace(/\/+$/, "") ||
+                          window.location.origin;
+                        const mcpConfig = JSON.stringify(
+                          {
+                            mcpServers: {
+                              devboard: {
+                                command: "node",
+                                args: ["devboard/cli/mcp.js"],
+                                env: {
+                                  DEVBOARD_URL: apiOrigin,
+                                  DEVBOARD_TOKEN: cliToken,
+                                },
+                              },
+                            },
+                          },
+                          null,
+                          2
+                        );
+                        navigator.clipboard?.writeText(mcpConfig);
+                        toast.success("Copied Cursor / Claude MCP config");
+                      }}
+                      className="btn-tactile w-full py-1.5 px-2.5 rounded-lg bg-white border border-zinc-300 hover:border-zinc-400 text-[11px] font-mono-code text-zinc-800"
+                    >
+                      Copy MCP Config (Cursor / Claude / Antigravity)
+                    </button>
                   </div>
                 ) : (
                   <p className="text-[10px] font-mono-code text-zinc-500">
                     {cliTokenPrefix
-                      ? `Active token: ${cliTokenPrefix} — rotate to view a new key.`
-                      : "Generate a token to push tasks or scan // TODOs from your terminal."}
+                      ? `Active token: ${cliTokenPrefix} — rotate to copy CLI/MCP config.`
+                      : "Generate a token for CLI capture, // TODO scan, and AI Agent MCP tools."}
                   </p>
                 )}
               </div>

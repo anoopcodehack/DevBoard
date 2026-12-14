@@ -19,6 +19,8 @@ import {
 } from "../../utils/mentions";
 import { columnLimit, isColumnFull } from "../../utils/columnLimits";
 import { parseStackTrace } from "../../utils/parseStackTrace";
+import { buildAiPrompt } from "../../utils/buildAiPrompt";
+import { copyText } from "../../utils/copyText";
 import SnippetRunner, { isRunnableLanguage } from "../common/SnippetRunner";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -932,6 +934,18 @@ ${task.snippets
                   )}
                 </>
               )}
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await copyText(buildAiPrompt(liveTask));
+                  if (ok) toast.success("Copied AI prompt for Cursor / Claude");
+                  else toast.error("Could not copy to clipboard");
+                }}
+                title="Copy structured AI agent prompt (for Cursor / Claude / Antigravity)"
+                className="text-[10px] font-mono-code text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2 py-0.5 rounded"
+              >
+                Copy AI Prompt
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -2005,8 +2019,8 @@ ${task.snippets
             )}
             {task && (
               <button
-                onClick={() => {
-                  navigator.clipboard.writeText(taskShareUrl);
+                onClick={async () => {
+                  await copyText(taskShareUrl);
                   toast.success(
                     isPublicShared
                       ? "Public Repro Link copied to clipboard"

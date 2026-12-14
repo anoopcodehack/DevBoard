@@ -292,6 +292,64 @@ router.post("/api-token", protect, async (req, res) => {
   }
 });
 
+// POST /api/auth/standup-webhook — relay daily standup to user's Discord / Slack / n8n webhook
+router.post("/standup-webhook", protect, async (req, res) => {
+  try {
+    const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+    if (!text) {
+      return res.status(400).json({ message: "Standup text is required" });
+    }
+
+    const webhookUrl = req.user?.webhookUrl?.trim();
+    if (!webhookUrl) {
+      return res.status(400).json({
+        message: "Configure your Discord / Slack / Webhook URL in settings first",
+      });
+    }
+
+    let parsed;
+    try {
+      parsed = new URL(webhookUrl);
+    } catch {
+      return res.status(400).json({ message: "Invalid webhook URL" });
+    }
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      return res.status(400).json({ message: "Webhook URL must use http or https" });
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1" ||
+      host.startsWith("10.") ||
+      host.startsWith("192.168.") ||
+      host.startsWith("169.254.")
+    ) {
+      return res.status(400).json({ message: "Private/loopback webhook URLs are not allowed" });
+    }
+
+    const response = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        content: text,
+        text,
+        source: "devboard-standup",
+      }),
+    });
+
+    if (!response.ok) {
+      return res.status(502).json({
+        message: `Webhook returned HTTP ${response.status}`,
+      });
+    }
+
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(502).json({ message: err.message || "Failed to send standup webhook" });
+  }
+});
+
 // PUT /api/auth/profile — update your own profile fields (webhookUrl powers outgoing webhooks)
 router.put("/profile", protect, async (req, res) => {
   try {

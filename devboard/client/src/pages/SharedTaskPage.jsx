@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { toast } from "react-toastify";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { useBoard } from "../context/BoardContext";
@@ -20,9 +21,11 @@ const PRIORITY_STYLE = {
 
 const SharedTaskPage = () => {
   const { shareId } = useParams();
-  const { user } = useBoard();
+  const navigate = useNavigate();
+  const { user, cloneSharedTask } = useBoard();
   const [task, setTask] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [cloning, setCloning] = useState(false);
   const [error, setError] = useState("");
   const [selectedSnippet, setSelectedSnippet] = useState(0);
   const [showRunner, setShowRunner] = useState(true);
@@ -92,6 +95,23 @@ const SharedTaskPage = () => {
   const runnable = activeSnippet && isRunnableLanguage(activeSnippet.language);
   const subtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
 
+  const handleCloneToBoard = async () => {
+    if (!user) {
+      navigate(`/login?mode=signup&clone=${shareId}`);
+      return;
+    }
+    setCloning(true);
+    try {
+      await cloneSharedTask(shareId);
+      toast.success("Cloned card to your DevBoard!");
+      navigate("/");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not clone card");
+    } finally {
+      setCloning(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#f8f9fc] text-zinc-900 font-sans flex flex-col">
       {/* Public Header */}
@@ -110,6 +130,14 @@ const SharedTaskPage = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCloneToBoard}
+              disabled={cloning}
+              className="btn-tactile px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium disabled:opacity-50"
+            >
+              {cloning ? "Cloning..." : "Clone to My Board"}
+            </button>
             {user ? (
               <Link
                 to="/"
