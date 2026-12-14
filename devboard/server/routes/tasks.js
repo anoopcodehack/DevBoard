@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const Task = require("../models/Task");
 const { protect } = require("../middleware/auth");
+const { canAccessTask, emitToTaskUsers } = require("../utils/taskRoom");
 
 /** Best-effort outgoing webhook POST (Zapier / n8n / custom tools). */
 const fireWebhook = async (url, payload) => {
@@ -16,11 +17,9 @@ const fireWebhook = async (url, payload) => {
   }
 };
 
-/** Broadcast a team activity event to the navbar ticker. */
-const broadcastActivity = (req, action, taskTitle) => {
-  const io = req.app.get("io");
-  if (!io) return;
-  io.emit("activity:new", {
+/** Broadcast a team activity event strictly to authorized task participants. */
+const broadcastActivity = (req, task, action, taskTitle) => {
+  emitToTaskUsers(req.app, task, "activity:new", {
     id: `${Date.now()}-${Math.random()}`,
     action,
     taskTitle: taskTitle || "Untitled task",
@@ -29,10 +28,12 @@ const broadcastActivity = (req, action, taskTitle) => {
   });
 };
 
-// GET /api/tasks — get all tasks
+// GET /api/tasks — get all tasks belonging to the signed-in user's workspace
 router.get("/", protect, async (req, res) => {
   try {
-    const tasks = await Task.find()
+    const tasks = await Task.find({
+      $or: [{ owner: req.user._id }, { assignee: req.user._id }],
+    })
       .populate("assignee", "name email avatar")
       .populate("assigneeHistory.user", "name email avatar")
       .sort("order");
@@ -45,6 +46,11 @@ router.get("/", protect, async (req, res) => {
 // GET /api/tasks/:id — get one task and record the viewer once
 router.get("/:id", protect, async (req, res) => {
   try {
+    const existing = await Task.findById(req.params.id);
+    if (!existing || !canAccessTask(existing, req.user._id)) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
     let task = await Task.findOneAndUpdate(
       { _id: req.params.id, seenBy: { $ne: req.user._id } },
       { $addToSet: { seenBy: req.user._id } },
@@ -52,14 +58,14 @@ router.get("/:id", protect, async (req, res) => {
     );
     const viewerWasAdded = Boolean(task);
 
-    if (!task) task = await Task.findById(req.params.id);
-    if (!task) return res.status(404).json({ message: "Task not found" });
+    if (!task) task = existing;
 
     await task.populate("assignee", "name email avatar");
     await task.populate("assigneeHistory.user", "name email avatar");
 
-    const io = req.app.get("io");
-    if (viewerWasAdded && io) io.emit("task:updated", task);
+    if (viewerWasAdded) {
+      emitToTaskUsers(req.app, task, "task:updated", task);
+    }
 
     res.json(task);
   } catch (err) {
@@ -72,11 +78,15 @@ router.post("/", protect, async (req, res) => {
   try {
     const taskData = { ...req.body };
     delete taskData.seenBy;
+    delete taskData.owner;
     const task = await Task.create({
       ...taskData,
+      owner: req.user._id,
       tags: Task.sanitizeTags(req.body.tags),
     });
-    broadcastActivity(req, "created", task.title);
+    await task.populate("assignee", "name email avatar");
+    emitToTaskUsers(req.app, task, "task:created", task);
+    broadcastActivity(req, task, "created", task.title);
     res.status(201).json(task);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -87,7 +97,9 @@ router.post("/", protect, async (req, res) => {
 router.put("/:id", protect, async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
-    if (!task) return res.status(404).json({ message: "Task not found" });
+    if (!task || !canAccessTask(task, req.user._id)) {
+      return res.status(404).json({ message: "Task not found" });
+    }
 
     // Track assignee history if assignee changes
     if (
@@ -123,6 +135,7 @@ router.put("/:id", protect, async (req, res) => {
 
     const updates = { ...req.body };
     delete updates.seenBy;
+    delete updates.owner;
     delete updates.previousStatus;
     delete updates.titleHistory;
     Object.assign(task, updates);
@@ -135,13 +148,13 @@ router.put("/:id", protect, async (req, res) => {
     await task.populate("assignee", "name email avatar");
     await task.populate("assigneeHistory.user", "name email avatar");
 
-    // Broadcast so other open boards update without refresh
-    const io = req.app.get("io");
-    if (io) io.emit("task:updated", task);
+    // Broadcast strictly to this task's authorized participants
+    emitToTaskUsers(req.app, task, "task:updated", task);
 
     // Live activity for the navbar ticker
     broadcastActivity(
       req,
+      task,
       statusChanged ? `moved to ${task.status}` : "updated",
       task.title,
     );
@@ -166,14 +179,18 @@ router.put("/:id", protect, async (req, res) => {
 // DELETE /api/tasks/:id — delete task
 router.delete("/:id", protect, async (req, res) => {
   try {
-    const task = await Task.findByIdAndDelete(req.params.id);
-    if (!task) return res.status(404).json({ message: "Task not found" });
+    const task = await Task.findById(req.params.id);
+    if (!task || !canAccessTask(task, req.user._id)) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+    await Task.findByIdAndDelete(req.params.id);
     // A deleted task can't block anything anymore
     await Task.updateMany(
       { blockedBy: task._id },
       { $pull: { blockedBy: task._id } },
     );
-    broadcastActivity(req, "deleted", task.title);
+    emitToTaskUsers(req.app, task, "task:deleted", { _id: task._id });
+    broadcastActivity(req, task, "deleted", task.title);
     res.json({ message: "Task deleted" });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -184,9 +201,12 @@ router.delete("/:id", protect, async (req, res) => {
 router.post("/:id/snippets", protect, async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
-    if (!task) return res.status(404).json({ message: "Task not found" });
+    if (!task || !canAccessTask(task, req.user._id)) {
+      return res.status(404).json({ message: "Task not found" });
+    }
     task.snippets.push(req.body);
     await task.save();
+    emitToTaskUsers(req.app, task, "task:updated", task);
     res.status(201).json(task);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -196,11 +216,16 @@ router.post("/:id/snippets", protect, async (req, res) => {
 // PATCH /api/tasks/:id/pomodoro — increment pomodoro count
 router.patch("/:id/pomodoro", protect, async (req, res) => {
   try {
+    const existing = await Task.findById(req.params.id);
+    if (!existing || !canAccessTask(existing, req.user._id)) {
+      return res.status(404).json({ message: "Task not found" });
+    }
     const task = await Task.findByIdAndUpdate(
       req.params.id,
       { $inc: { pomodoroCount: 1 } },
       { new: true },
     );
+    emitToTaskUsers(req.app, task, "task:updated", task);
     res.json(task);
   } catch (err) {
     res.status(400).json({ message: err.message });

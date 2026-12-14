@@ -70,6 +70,7 @@ const taskSchema = new mongoose.Schema(
     dueDate: { type: Date },
     pomodoroCount: { type: Number, default: 0 },
     order: { type: Number, default: 0 },
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", index: true },
     project: { type: mongoose.Schema.Types.ObjectId, ref: "Project" },
     estimate: { type: String, default: '' },
     reactions: [{
@@ -100,6 +101,7 @@ const taskSchema = new mongoose.Schema(
 // GET /api/tasks returns every task sorted by order; without an index MongoDB
 // sorts the whole collection in memory on each board load.
 taskSchema.index({ order: 1 });
+taskSchema.index({ owner: 1, order: 1 });
 taskSchema.index({ githubCommitSha: 1 }, { unique: true, sparse: true });
 
 // Normalize tags at the API boundary: trim whitespace, drop empties, dedupe.

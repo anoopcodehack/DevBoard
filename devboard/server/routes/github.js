@@ -3,6 +3,8 @@ const crypto = require("crypto");
 const router = express.Router();
 const { protect } = require("../middleware/auth");
 const Task = require("../models/Task");
+const User = require("../models/User");
+const { emitToTaskUsers } = require("../utils/taskRoom");
 
 const verifyWebhookSignature = (rawBody, signature, secret) => {
   if (!Buffer.isBuffer(rawBody) || !/^sha256=[a-f0-9]{64}$/i.test(signature || "")) {
@@ -95,17 +97,14 @@ const applyTaskTransition = async (req, task, targetStatus, sourceLabel, linkUrl
   await task.populate("assignee", "name email avatar");
   await task.populate("assigneeHistory.user", "name email avatar");
 
-  const io = req.app.get("io");
-  if (io) {
-    io.emit("task:updated", task);
-    io.emit("activity:new", {
-      id: `${Date.now()}-${Math.random()}`,
-      action: `${sourceLabel} moved to ${targetStatus}`,
-      taskTitle: task.title,
-      userName: "GitHub",
-      timestamp: new Date().toISOString(),
-    });
-  }
+  emitToTaskUsers(req.app, task, "task:updated", task);
+  emitToTaskUsers(req.app, task, "activity:new", {
+    id: `${Date.now()}-${Math.random()}`,
+    action: `${sourceLabel} moved to ${targetStatus}`,
+    taskTitle: task.title,
+    userName: "GitHub",
+    timestamp: new Date().toISOString(),
+  });
   return true;
 };
 
@@ -166,6 +165,20 @@ router.post("/webhook", async (req, res) => {
     return res.status(400).json({ message: "Invalid GitHub push payload" });
   }
 
+  const candidateHandles = [
+    req.body?.sender?.login,
+    req.body?.repository?.owner?.login,
+    req.body?.pusher?.name,
+  ]
+    .filter((v) => typeof v === "string" && v.trim())
+    .map((v) => v.trim());
+
+  const webhookOwner = candidateHandles.length
+    ? await User.findOne({
+        githubUsername: { $in: candidateHandles.map((h) => new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")) },
+      }).select("_id")
+    : null;
+
   const seenShas = new Set();
   const taskCandidates = commits.flatMap((commit) => {
     if (typeof commit?.message !== "string" || typeof commit.id !== "string") {
@@ -193,6 +206,7 @@ router.post("/webhook", async (req, res) => {
     return [{
       sha,
       task: {
+        ...(webhookOwner?._id ? { owner: webhookOwner._id } : {}),
         title,
         status: "backlog",
         priority: /(?:^|\s)#urgent\b/i.test(message) ? "high" : "medium",
@@ -295,12 +309,14 @@ router.post("/import", protect, async (req, res) => {
   const { title, githubIssueUrl, githubIssueNumber, tags } = req.body;
   try {
     const task = await Task.create({
+      owner: req.user._id,
       title,
       githubIssueUrl,
       githubIssueNumber,
       tags: Task.sanitizeTags(tags),
       status: "backlog",
     });
+    emitToTaskUsers(req.app, task, "task:created", task);
     res.status(201).json(task);
   } catch (err) {
     res.status(400).json({ message: err.message });

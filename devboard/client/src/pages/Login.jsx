@@ -21,6 +21,7 @@ const Login = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const [slowServer, setSlowServer] = useState(false);
   const [show, setShow] = useState(false);
 const [capsLock, setCapsLock] = useState(false);
   useEffect(() => {
@@ -28,6 +29,11 @@ const [capsLock, setCapsLock] = useState(false);
       ? "Create Account — DevBoard"
       : "Sign In — DevBoard";
   }, [isRegister]);
+
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_URL?.trim()?.replace(/\/+$/, "") || "";
+    fetch(`${apiBase}/api/v1/health`).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -64,6 +70,8 @@ const [capsLock, setCapsLock] = useState(false);
     }
 
     setLoading(true);
+    setSlowServer(false);
+    const slowTimer = setTimeout(() => setSlowServer(true), 3000);
 
     try {
       const endpoint = isRegister
@@ -123,6 +131,8 @@ const [capsLock, setCapsLock] = useState(false);
         );
       }
     } finally {
+      clearTimeout(slowTimer);
+      setSlowServer(false);
       setLoading(false);
     }
   };
@@ -293,6 +303,12 @@ onBlur={() => setCapsLock(false)}
                     : "Sign In"}
               </span>
             </button>
+
+            {slowServer && (
+              <p className="text-[11px] text-center font-mono-code text-zinc-500">
+                Waking up backend server (free-tier cold start can take ~15s)...
+              </p>
+            )}
           </form>
 
           <p className="mt-5 pt-4 border-t border-zinc-100 text-center text-[11px] text-zinc-500">

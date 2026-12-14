@@ -201,16 +201,33 @@ export const BoardProvider = ({ children }) => {
       (window.location.hostname === "localhost"
         ? "http://localhost:5000"
         : window.location.origin);
-    const socket = io(socketUrl);
+    const socket = io(socketUrl, {
+      auth: { token: getToken() },
+    });
 
     socket.on("users:online", setOnlineUsers);
     socket.on("disconnect", () => setOnlineUsers(0));
+
+    socket.on("task:created", (createdTask) => {
+      setAllTasks((prev) =>
+        prev.some((t) => String(t._id) === String(createdTask._id))
+          ? prev
+          : [...prev, createdTask],
+      );
+    });
 
     socket.on("task:updated", (updatedTask) => {
       setAllTasks((prev) =>
         prev.map((t) =>
           String(t._id) === String(updatedTask._id) ? updatedTask : t,
         ),
+      );
+    });
+
+    socket.on("task:deleted", (deleted) => {
+      if (!deleted?._id) return;
+      setAllTasks((prev) =>
+        prev.filter((t) => String(t._id) !== String(deleted._id)),
       );
     });
 
@@ -239,7 +256,11 @@ export const BoardProvider = ({ children }) => {
         return;
       }
       const { data } = await axios.post("/api/v1/tasks", taskData, authHeaders());
-      setAllTasks((prev) => [...prev, data]);
+      setAllTasks((prev) =>
+        prev.some((t) => String(t._id) === String(data._id))
+          ? prev
+          : [...prev, data],
+      );
     } catch (err) {
       console.error("addTask failed", err);
       if (err.response?.status === 429) {

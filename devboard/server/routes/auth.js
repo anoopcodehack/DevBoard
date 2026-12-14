@@ -4,6 +4,7 @@ const router = express.Router();
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { protect } = require("../middleware/auth");
+const { seedStarterTasks } = require("../utils/seedStarterTasks");
 
 const normalizeEmail = (value) =>
   typeof value === "string" ? value.trim().toLowerCase() : "";
@@ -33,6 +34,7 @@ router.post("/register", async (req, res) => {
       email: normalizedEmail,
       password,
     });
+    await seedStarterTasks(user._id);
     res.status(201).json({
       _id: user._id,
       name: user.name,

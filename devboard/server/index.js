@@ -1,6 +1,8 @@
 const express = require("express");
 const http = require("http");
+const crypto = require("crypto");
 const dns = require("dns");
+const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -8,8 +10,9 @@ const morgan = require("morgan");
 const dotenv = require("dotenv");
 const { rateLimit } = require("express-rate-limit");
 const { Server } = require("socket.io");
-const {API_VERSION} = require("./config/constants")
+const { API_VERSION } = require("./config/constants");
 const responseTime = require("./middleware/responseTime");
+const User = require("./models/User");
 
 dotenv.config();
 
@@ -28,24 +31,37 @@ if (missingEnv.length > 0) {
   process.exit(1);
 }
 
+const envOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((s) => s.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
 const allowedOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
-  process.env.FRONTEND_URL,
-].filter(Boolean);
+  "https://dev-board-kappa.vercel.app",
+  ...envOrigins,
+];
 
-const isOriginAllowed = (origin) =>
-  !origin ||
-  allowedOrigins.includes(origin) ||
-  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+const isOriginAllowed = (origin) => {
+  if (!origin) return true;
+  const normalized = origin.replace(/\/+$/, "");
+  return (
+    allowedOrigins.includes(normalized) ||
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)
+  );
+};
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 100,
+  limit: 200,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
   message: { error: "Too many requests, please try again later." },
 });
 
 const app = express();
+app.set("trust proxy", 1);
 const server = http.createServer(app);
 
 const io = new Server(server, {
@@ -128,8 +144,36 @@ app.get("/", (req, res) => res.json({ message: "DevBoard API running" }));
 
 const onlineSockets = new Set();
 
+io.use(async (socket, next) => {
+  try {
+    const rawAuth =
+      socket.handshake.auth?.token || socket.handshake.headers?.authorization || "";
+    const token = String(rawAuth).replace(/^Bearer\s+/i, "").trim();
+    if (!token) return next(new Error("Authentication error"));
+
+    let user = null;
+    if (token.startsWith("db_live_")) {
+      const apiTokenHash = crypto.createHash("sha256").update(token).digest("hex");
+      user = await User.findOne({ apiTokenHash }).select("_id");
+    } else {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const found = await User.findById(decoded.id).select("_id tokenVersion");
+      if (found && decoded.tokenVersion === found.tokenVersion) {
+        user = found;
+      }
+    }
+
+    if (!user) return next(new Error("Authentication error"));
+    socket.userId = String(user._id);
+    next();
+  } catch {
+    next(new Error("Authentication error"));
+  }
+});
+
 io.on("connection", (socket) => {
   console.log("client connected:", socket.id);
+  socket.join(`user:${socket.userId}`);
   onlineSockets.add(socket.id);
   io.emit("users:online", onlineSockets.size);
 

@@ -17,6 +17,8 @@ const Home = () => {
 
   useEffect(() => {
     document.title = "DevBoard — Developer Kanban & Workspaces";
+    const apiBase = import.meta.env.VITE_API_URL?.trim()?.replace(/\/+$/, "") || "";
+    fetch(`${apiBase}/api/v1/health`).catch(() => {});
   }, []);
 
   return (
