@@ -70,55 +70,6 @@ class AppErrorBoundary extends React.Component {
   }
 }
 
-const ShareToggle = () => {
-  const { user } = useBoard();
-  const [shareToken, setShareToken] = useState(null);
-
-  if (!user) return null;
-
-  const enableSharing = async () => {
-    try {
-      const res = await fetch('/api/share/enable', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${user.token}` },
-      });
-      const data = await res.json();
-      setShareToken(data.url);
-    } catch (err) {
-      console.error('Failed to enable sharing', err);
-    }
-  };
-
-  const disableSharing = async () => {
-    try {
-      await fetch('/api/share/disable', {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${user.token}` },
-      });
-      setShareToken(null);
-    } catch (err) {
-      console.error('Failed to disable sharing', err);
-    }
-  };
-
-  return (
-    <div className="fixed top-4 right-4 z-50">
-      {shareToken ? (
-        <div className="alert alert-success">
-          <span>Share URL: <code className="font-mono">{shareToken}</code></span>
-          <button onClick={disableSharing} className="ml-2 btn-sm">
-            Disable
-          </button>
-        </div>
-      ) : (
-        <button onClick={enableSharing} className="btn btn-primary">
-          Enable sharing
-        </button>
-      )}
-    </div>
-  );
-};
-
 const App = () => {
   const [showIntro, setShowIntro] = useState(true);
 
@@ -130,7 +81,6 @@ const App = () => {
         <BrowserRouter>
           <AppRoutes />
           <ToastContainer position="bottom-right" theme="light" autoClose={2000} />
-          <ShareToggle />
         </BrowserRouter>
       </BoardProvider>
     </AppErrorBoundary>
