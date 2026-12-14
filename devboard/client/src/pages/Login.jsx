@@ -335,10 +335,11 @@ const [capsLock, setCapsLock] = useState(false);
                 <input
                   type="text"
                   autoFocus
+                  autoComplete="name"
                   placeholder="e.g. Anoop"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition"
+                  className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition"
                   required
                 />
               </div>
@@ -350,11 +351,16 @@ const [capsLock, setCapsLock] = useState(false);
               </label>
               <input
                 type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 autoFocus={!isRegister}
                 placeholder="you@example.com"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition"
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition"
                 required
               />
             </div>
@@ -374,14 +380,18 @@ const [capsLock, setCapsLock] = useState(false);
               </div>
               <input
                 type={show ? "text" : "password"}
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder="At least 6 characters"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition font-mono-code"
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition font-mono-code"
                 required
-onKeyDown={(e) => setCapsLock(e.getModifierState("CapsLock"))}
-onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
-onBlur={() => setCapsLock(false)}
+                onKeyDown={(e) => setCapsLock(Boolean(e.getModifierState?.("CapsLock")))}
+                onKeyUp={(e) => setCapsLock(Boolean(e.getModifierState?.("CapsLock")))}
+                onBlur={() => setCapsLock(false)}
               />
               {capsLock && (
                 <p className="mt-1 text-[11px] font-mono-code text-amber-600">
