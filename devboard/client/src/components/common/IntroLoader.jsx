@@ -64,6 +64,16 @@ const IntroLoader = ({ onComplete }) => {
           <div className="loader-bar h-full w-full bg-gradient-to-r from-zinc-900 via-blue-600 to-purple-600 rounded-full" />
         </div>
       </div>
+      <button
+        type="button"
+        onClick={() => {
+          setExiting(true);
+          setTimeout(() => onComplete?.(), 200);
+        }}
+        className="fixed bottom-6 right-6 px-3 py-1.5 rounded-full bg-white/80 hover:bg-white border border-zinc-200 text-[11px] font-mono-code text-zinc-600 hover:text-zinc-950 shadow-xs transition"
+      >
+        Skip →
+      </button>
     </div>
   );
 };
