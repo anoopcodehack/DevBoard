@@ -928,6 +928,13 @@ const Dashboard = () => {
 
   useEffect(() => {
     const handler = (e) => {
+      if (e.key === "Escape") {
+        setShowHelp(false);
+        setShowProfileModal(false);
+        setShowGithubImport(false);
+        setShowWebhookSettings(false);
+        return;
+      }
       const target = e.target;
       const isTypingTarget =
         target instanceof HTMLElement &&
