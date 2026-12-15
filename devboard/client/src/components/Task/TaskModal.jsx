@@ -168,7 +168,8 @@ const TaskModal = ({
     tags: task?.tags?.join(", ") || "",
     githubIssueUrl: task?.githubIssueUrl || "",
     githubIssueNumber: task?.githubIssueNumber || "",
-    dueDate: task?.dueDate || "",
+    // stored as an ISO timestamp; <input type="date"> needs YYYY-MM-DD
+    dueDate: task?.dueDate ? String(task.dueDate).slice(0, 10) : "",
     notes: task?.notes || "",
     assignee:
       typeof task?.assignee === "object"
@@ -1927,12 +1928,25 @@ ${task.snippets
               </button>
             </div>
           </div>
-          <input
-            type="date"
-            value={form.dueDate}
-            onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
-            className="w-full bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
-          />
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              aria-label="Due date"
+              value={form.dueDate}
+              onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+              className="w-full bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+            />
+            {form.dueDate && (
+              <button
+                type="button"
+                aria-label="Clear due date"
+                onClick={() => setForm({ ...form, dueDate: "" })}
+                className="text-xs text-rose-600 hover:text-rose-700 font-mono-code px-2"
+              >
+                Clear
+              </button>
+            )}
+          </div>
 
           <select
             value={form.estimate || ""}
