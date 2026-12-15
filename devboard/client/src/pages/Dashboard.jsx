@@ -2351,6 +2351,9 @@ ${stuck
               </span>
             </div>
             <div className="flex items-center gap-3 text-[11px] text-zinc-600">
+              <span className="font-mono-code text-zinc-500">
+                {tasks.filter((t) => t.status !== "done").length} remaining
+              </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-3 h-0.5 border-t border-dashed border-zinc-500 inline-block" />
                 Ideal
@@ -2359,6 +2362,14 @@ ${stuck
                 <span className="w-3 h-0.5 bg-purple-600 inline-block" />
                 Actual
               </span>
+              <button
+                type="button"
+                onClick={() => setShowBurndown(false)}
+                aria-label="Close sprint burndown"
+                className="p-0.5 rounded text-zinc-400 hover:text-zinc-900"
+              >
+                <XIcon className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
           <svg
