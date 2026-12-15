@@ -5,6 +5,7 @@ import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 import PomodoroTimer from "../Pomodoro/PomodoroTimer";
 import SnippetRunner, { isRunnableLanguage } from "../common/SnippetRunner";
+import { copyText } from "../../utils/copyText";
 import {
   CheckIcon,
   CodeIcon,
@@ -38,6 +39,7 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
   );
   const [newSubtask, setNewSubtask] = useState("");
   const [selectedSnippet, setSelectedSnippet] = useState(0);
+  const [copiedSnippet, setCopiedSnippet] = useState(null);
   const [showRunner, setShowRunner] = useState(false);
   const [completing, setCompleting] = useState(false);
 
@@ -52,6 +54,12 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  useEffect(() => {
+    if (copiedSnippet === null) return;
+    const timeout = setTimeout(() => setCopiedSnippet(null), 1500);
+    return () => clearTimeout(timeout);
+  }, [copiedSnippet]);
 
   if (!task) return null;
 
@@ -273,16 +281,30 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
                     ))}
                   </div>
                 </div>
-                {activeSnippet && isRunnableLanguage(activeSnippet.language) && (
-                  <button
-                    type="button"
-                    onClick={() => setShowRunner((r) => !r)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-[10px] font-mono-code transition"
-                  >
-                    <PlayIcon className="w-2.5 h-2.5" />
-                    <span>{showRunner ? "Hide Output" : "Run"}</span>
-                  </button>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {activeSnippet?.code && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (await copyText(activeSnippet.code)) setCopiedSnippet(selectedSnippet);
+                        else toast.error("Could not copy snippet");
+                      }}
+                      className="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[10px] font-mono-code transition"
+                    >
+                      {copiedSnippet === selectedSnippet ? "Copied!" : "Copy"}
+                    </button>
+                  )}
+                  {activeSnippet && isRunnableLanguage(activeSnippet.language) && (
+                    <button
+                      type="button"
+                      onClick={() => setShowRunner((r) => !r)}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-[10px] font-mono-code transition"
+                    >
+                      <PlayIcon className="w-2.5 h-2.5" />
+                      <span>{showRunner ? "Hide Output" : "Run"}</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="max-h-48 overflow-auto text-[11px] font-mono-code">
