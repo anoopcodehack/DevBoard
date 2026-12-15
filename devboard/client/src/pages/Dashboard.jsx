@@ -2609,6 +2609,7 @@ ${stuck
               <input
                 id="webhook-url"
                 type="url"
+                autoFocus
                 placeholder="Webhook URL (optional)"
                 value={webhookUrl}
                 onChange={(e) => setWebhookUrl(e.target.value)}
@@ -2622,14 +2623,26 @@ ${stuck
                 to this URL when one of your tasks is updated. Use Zapier, n8n or
                 your own endpoint. Leave empty to turn it off.
               </p>
-              <button
-                type="button"
-                onClick={handleSaveWebhook}
-                disabled={webhookSaving}
-                className="self-end text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 active:bg-blue-700 px-3 py-1.5 rounded-lg shadow-sm shadow-blue-500/20 transition font-mono-code disabled:opacity-50"
-              >
-                {webhookSaving ? "Saving..." : "Save"}
-              </button>
+              <div className="flex items-center justify-end gap-2">
+                {webhookUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setWebhookUrl("")}
+                    disabled={webhookSaving}
+                    className="text-xs font-medium text-zinc-600 hover:text-zinc-900 px-3 py-1.5 rounded-lg hover:bg-zinc-100 transition font-mono-code disabled:opacity-50"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSaveWebhook}
+                  disabled={webhookSaving}
+                  className="text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 active:bg-blue-700 px-3 py-1.5 rounded-lg shadow-sm shadow-blue-500/20 transition font-mono-code disabled:opacity-50"
+                >
+                  {webhookSaving ? "Saving..." : "Save"}
+                </button>
+              </div>
             </div>
           </div>
         </div>
