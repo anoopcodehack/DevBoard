@@ -2,6 +2,7 @@ import React from 'react';
 import { useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useBoard } from '../context/BoardContext';
+import NotFound from './NotFound';
 
 const SharedBoard = () => {
   const { token } = useParams();
@@ -29,7 +30,7 @@ const SharedBoard = () => {
 
   if (loading) return null;
 
-  if (!sharedUser) return null;
+  if (!sharedUser) return <NotFound/>;
 
   return (
     <div className="min-h-screen bg-[#f8f9fc] p-6">

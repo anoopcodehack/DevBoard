@@ -2218,13 +2218,12 @@ ${stuck
           {/*Viewonly Sharable link button */}
           {shareToken ? (
             <div className="alert alert-success">
-              <span>Share URL: <code className="font-mono">{shareToken}</code></span>
               <button
                 type="button"
                 onClick={disableSharing}
                 title="get a sharable viewonly link"
                 className="p-1.5 rounded-lg border border-zinc-200 text-zinc-600 hover:text-black hover:bg-zinc-100 transition"
-              >
+                >
                 Disable sharing
               </button>
             </div>
@@ -2239,6 +2238,8 @@ ${stuck
                 </button>
             )
           }
+          {shareToken && <span>Share URL: <code className="font-mono">{shareToken}</code></span>
+}
 
         </div>
       </header>
