@@ -259,8 +259,8 @@ const Dashboard = () => {
     recentActivity,
   } = useBoard();
   const { stars, loading: starsLoading } = useGithubStars();
-  const gamification = useXP();
   const [shareToken, setShareToken] = useState(null);
+  const gamification = useXP();
 
   const calculateDebtScore = () => {
     const debtTasks = tasks.filter(
@@ -1059,46 +1059,6 @@ const Dashboard = () => {
     URL.revokeObjectURL(url);
   };
 
-  const enableSharing = async () => {
-    try {
-      const res = await fetch('/api/share/enable', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${user.token}` },
-      });
-      const data = await res.json();
-      setShareToken(data.url);
-      // Copy to clipboard and show toast
-    try {
-      await navigator.clipboard.writeText(data.url);
-      toast('Link copied to clipboard!', {
-        position: 'bottom-right',
-        autoClose: 3000,
-        theme: 'light',
-      });
-    } catch (err) {
-      console.error('Failed to copy to clipboard', err);
-      toast('Link not copied!', {
-        position: 'bottom-right',
-        autoClose: 3000,
-        theme: 'light',
-      });
-    }
-  } catch (err) {
-    console.error('Failed to enable sharing', err);
-  }
-
-  const disableSharing = async () => {
-    try {
-      await fetch('/api/share/disable', {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${user.token}` },
-      });
-      setShareToken(null);
-    } catch (err) {
-      console.error('Failed to disable sharing', err);
-    }
-  };
-
   const generateRetro = async () => {
     const twoWeeksAgo = new Date();
     twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
@@ -1559,6 +1519,49 @@ ${stuck
     }
 
     doc.save(`devboard-export-${formatCsvDate(Date.now())}.pdf`);
+  };
+
+  const enableSharing = async () => {
+      try {
+        const res = await fetch('/api/share/enable', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${user.token}` },
+        });
+
+        const data = await res.json();
+        setShareToken(data.url);
+
+        // Copy to clipboard and show toast
+        try {
+          await navigator.clipboard.writeText(data.url);
+          toast('Link copied to clipboard!', {
+            position: 'bottom-right',
+            autoClose: 3000,
+            theme: 'light',
+          });
+        } catch (err) {
+          console.error('Failed to copy to clipboard', err);
+          toast('Link not copied!', {
+            position: 'bottom-right',
+            autoClose: 3000,
+            theme: 'light',
+          });
+        }
+      } catch (err) {
+        console.error('Failed to enable sharing', err);
+      }
+    };
+
+  const disableSharing = async () => {
+    try {
+      await fetch('/api/share/disable', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${user.token}` },
+      });
+      setShareToken(null);
+    } catch (err) {
+      console.error('Failed to disable sharing', err);
+    }
   };
 
   const handleImportCSV = async (event) => {
@@ -2214,30 +2217,29 @@ ${stuck
 
           {/*Viewonly Sharable link button */}
           {shareToken ? (
-        <div className="alert alert-success">
-          <span>Share URL: <code className="font-mono">{shareToken}</code></span>
-          <button
-            type="button"
-            onClick={disableSharing}
-            title="get a sharable viewonly link"
-            className="p-1.5 rounded-lg border border-zinc-200 text-zinc-600 hover:text-black hover:bg-zinc-100 transition"
-          >
-            Disable sharing
-          </button>
-          
-        </div>
-      ) : (
-          <button
-            type="button"
-            onClick={enableSharing}
-            title="get a sharable viewonly link"
-            className="p-1.5 rounded-lg border border-zinc-200 text-zinc-600 hover:text-black hover:bg-zinc-100 transition"
-          >
-            Enable sharing
-          </button>
-      )}
+            <div className="alert alert-success">
+              <span>Share URL: <code className="font-mono">{shareToken}</code></span>
+              <button
+                type="button"
+                onClick={disableSharing}
+                title="get a sharable viewonly link"
+                className="p-1.5 rounded-lg border border-zinc-200 text-zinc-600 hover:text-black hover:bg-zinc-100 transition"
+              >
+                Disable sharing
+              </button>
+            </div>
+            ) : (
+                <button
+                  type="button"
+                  onClick={enableSharing}
+                  title="get a sharable viewonly link"
+                  className="p-1.5 rounded-lg border border-zinc-200 text-zinc-600 hover:text-black hover:bg-zinc-100 transition"
+                >
+                  Enable sharing
+                </button>
+            )
+          }
 
-          
         </div>
       </header>
 
@@ -2912,6 +2914,6 @@ ${stuck
       )}
     </div>
   );
-}};
+};
 
 export default Dashboard;
