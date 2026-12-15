@@ -2493,9 +2493,13 @@ ${stuck
             <div className="p-5 space-y-4">
               <form onSubmit={handleFetchGithubIssues} className="flex gap-2">
                 <input
+                  autoFocus
                   type="text"
                   value={githubRepo}
-                  onChange={(e) => setGithubRepo(e.target.value)}
+                  onChange={(e) => {
+                    setGithubRepo(e.target.value);
+                    if (githubError) setGithubError("");
+                  }}
                   placeholder="owner/repo (e.g. facebook/react)"
                   className="flex-1 bg-zinc-50 border border-zinc-300 rounded-lg px-3 py-2 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:bg-white focus:border-blue-600 focus:outline-none"
                 />
@@ -2514,9 +2518,18 @@ ${stuck
 
               <div className="max-h-72 overflow-y-auto space-y-2">
                 {githubIssues.length === 0 && !githubLoading && !githubError && (
-                  <p className="text-xs text-zinc-500 text-center py-6 font-mono-code">
-                    Enter a public GitHub repo and click Fetch to import open issues.
-                  </p>
+                  <div className="text-center py-6 font-mono-code">
+                    <p className="text-xs text-zinc-500">
+                      Enter a public GitHub repo and click Fetch to import open issues.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setGithubRepo("anoopcodehack/DevBoard")}
+                      className="mt-2 text-[11px] font-mono-code text-blue-600 hover:underline"
+                    >
+                      Try anoopcodehack/DevBoard
+                    </button>
+                  </div>
                 )}
                 {githubIssues.map((issue) => (
                   <div
