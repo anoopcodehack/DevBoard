@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   TrophyIcon,
   AwardIcon,
@@ -9,7 +9,8 @@ import {
 } from "./Icons";
 
 const renderBadgeIcon = (icon) => {
-  if (icon === "droplet") return <DropletIcon className="w-4 h-4 text-rose-400" />;
+  if (icon === "droplet")
+    return <DropletIcon className="w-4 h-4 text-rose-400" />;
   if (icon === "hash") return <HashIcon className="w-4 h-4 text-blue-400" />;
   if (icon === "zap") return <ZapIcon className="w-4 h-4 text-amber-400" />;
   return <AwardIcon className="w-4 h-4 text-purple-400" />;
@@ -29,6 +30,17 @@ export const XPWidget = ({
   allBadges = [],
 }) => {
   const [showBadgesPopover, setShowBadgesPopover] = useState(false);
+  //close popover when escape key is pressed
+  useEffect(() => {
+    if (!showBadgesPopover) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowBadgesPopover(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showBadgesPopover]);
 
   return (
     <div
@@ -54,7 +66,10 @@ export const XPWidget = ({
       </div>
 
       {/* Badges indicator */}
-      <span className="flex items-center text-zinc-400 hover:text-amber-400 transition" title="Achievements">
+      <span
+        className="flex items-center text-zinc-400 hover:text-amber-400 transition"
+        title="Achievements"
+      >
         <TrophyIcon className="w-3.5 h-3.5 text-amber-400" />
       </span>
 
@@ -66,8 +81,20 @@ export const XPWidget = ({
               Level {level} Progress
             </span>
             <span className="text-[10px] font-mono-code text-purple-300">
-              {xpInCurrentLevel}/{xpRequiredForNextLevel} XP ({Math.round(progressPercent)}%)
+              {xpInCurrentLevel}/{xpRequiredForNextLevel} XP (
+              {Math.round(progressPercent)}%)
             </span>
+            <button
+              type="button"
+              aria-label="Close achievements"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowBadgesPopover(false);
+              }}
+              className="text-zinc-400 hover:text-zinc-200 text-xs leading-none px-1"
+            >
+              ×
+            </button>
           </div>
 
           <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden mb-3">
