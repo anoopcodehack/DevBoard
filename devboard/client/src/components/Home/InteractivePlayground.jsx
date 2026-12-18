@@ -183,13 +183,27 @@ const cliCmd =
               <span className="text-xs font-mono-code font-medium text-zinc-700">
                 Paste Error / Stack Trace
               </span>
-              <button
-                type="button"
-                onClick={handleParse}
-                className="btn-tactile px-3 py-1 rounded-lg bg-black text-white text-xs font-mono-code"
-              >
-                Parse Error → Card
-              </button>
+              <div className="flex items-center gap-2">
+                {traceText !== SAMPLE_TRACE && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTraceText(SAMPLE_TRACE);
+                      setParsedCard(parseStackTrace(SAMPLE_TRACE));
+                    }}
+                    className="text-[11px] font-mono-code text-zinc-500 hover:text-zinc-900"
+                  >
+                    Reset
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleParse}
+                  className="btn-tactile px-3 py-1 rounded-lg bg-black text-white text-xs font-mono-code"
+                >
+                  Parse Error → Card
+                </button>
+              </div>
             </div>
             <textarea
               rows={5}
