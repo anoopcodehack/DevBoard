@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useBoard } from "../../context/BoardContext";
 import { ActivityIcon, ChevronDownIcon, ChevronUpIcon } from "../common/Icons";
 
@@ -17,8 +17,13 @@ const getColorClass = (count) => {
 const Heatmap = () => {
   const { tasks } = useBoard();
   const [hovered, setHovered] = useState(null);
-  const [collapsed, setCollapsed] = useState(false);
-
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem("heatmap_collapsed") === "true"
+  );
+  
+  useEffect(() => {
+    localStorage.setItem("heatmap_collapsed", String(collapsed));
+  }, [collapsed]);
   // Count completed tasks per day, keyed by YYYY-MM-DD
   const countsByDate = useMemo(() => {
     const map = {};
