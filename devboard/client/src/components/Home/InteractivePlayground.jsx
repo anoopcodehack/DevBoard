@@ -145,14 +145,27 @@ const cliCmd =
               <span className="text-zinc-700 font-medium">
                 Task Card Snippet (javascript)
               </span>
-              <button
-                type="button"
-                onClick={() => setRunning(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px]"
-              >
-                <PlayIcon className="w-2.5 h-2.5" />
-                <span>Run</span>
-              </button>
+              <div className="flex items-center gap-2">
+                {code !== SAMPLE_JS && (
+                  <button
+                    type="button"
+                    onClick={() => setCode(SAMPLE_JS)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-300 bg-white text-zinc-600 text-[11px] font-mono-code hover:bg-zinc-100 hover:text-zinc-900 hover:border-zinc-400 active:scale-95 transition-all duration-150 cursor-pointer"
+                  >
+                    <span>↻</span>
+                    <span>Reset</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setRunning(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px]"
+                >
+                  <PlayIcon className="w-2.5 h-2.5" />
+                  <span>Run</span>
+                </button>
+              </div>
             </div>
             <textarea
               value={code}
