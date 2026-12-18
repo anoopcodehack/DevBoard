@@ -1853,6 +1853,20 @@ ${task.snippets
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 Subtasks ({form.subtasks.filter((s) => s.done).length}/{form.subtasks.length})
               </span>
+              {form.subtasks.some((s) => s.done) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      subtasks: prev.subtasks.filter((s) => !s.done),
+                    }))
+                  }
+                  className="text-[11px] font-mono-code text-rose-600 hover:text-rose-700 hover:underline"
+                >
+                  Clear done
+                </button>
+              )}
             </div>
             {form.subtasks.length > 0 && (
               <div className="space-y-1">
