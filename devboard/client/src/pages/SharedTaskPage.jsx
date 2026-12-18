@@ -215,9 +215,20 @@ const SharedTaskPage = () => {
           {/* Read-only Local Repro Checklist */}
           {subtasks.length > 0 && (
             <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-2">
-              <span className="block text-[11px] font-mono-code uppercase tracking-wider text-zinc-500 font-semibold">
-                Reproduction Steps (Interactive local checklist)
-              </span>
+              <div className="flex items-center justify-between">
+                <span className="block text-[11px] font-mono-code uppercase tracking-wider text-zinc-500 font-semibold">
+                  Reproduction Steps (Interactive local checklist)
+                </span>
+                {Object.keys(localChecked).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setLocalChecked({})}
+                    className="text-[10px] font-mono-code text-zinc-500 hover:text-zinc-900"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
               {subtasks.map((sub, idx) => {
                 const checked =
                   localChecked[idx] !== undefined ? localChecked[idx] : Boolean(sub.done);
