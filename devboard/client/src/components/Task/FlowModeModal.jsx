@@ -161,11 +161,28 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
           <div>
             <h2 className="text-lg font-bold text-zinc-950 tracking-tight">
               {task.title}
+              {task.priority && (
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono-code uppercase bg-zinc-100 border border-zinc-200 text-zinc-700">
+                  {task.priority}
+                </span>
+              )}
             </h2>
             {task.description && (
               <p className="text-xs text-zinc-600 mt-1.5 whitespace-pre-wrap leading-relaxed">
                 {task.description}
               </p>
+            )}
+            {task.tags?.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2.5">
+                {task.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="text-[10px] font-mono-code px-2 py-0.5 rounded bg-zinc-100 border border-zinc-200 text-zinc-700"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
 
