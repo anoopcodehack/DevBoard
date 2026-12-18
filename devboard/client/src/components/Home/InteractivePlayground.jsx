@@ -57,6 +57,11 @@ const InteractivePlayground = () => {
   const [parsedCard, setParsedCard] = useState(() => parseStackTrace(SAMPLE_TRACE));
 
   const [gitStatus, setGitStatus] = useState("backlog");
+  const [cliCopied, setCliCopied] = useState(false);
+
+const cliCmd =
+  "DEVBOARD_TOKEN=db_live_xxx node cli/index.js scan ./src";
+
 
   const handleParse = () => {
     const result = parseStackTrace(traceText);
@@ -323,15 +328,37 @@ const InteractivePlayground = () => {
             })}
           </div>
 
-          <div className="rounded-xl bg-zinc-950 text-zinc-200 px-4 py-3 text-xs font-mono-code flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span>
-              <span className="text-emerald-400">$</span> DEVBOARD_TOKEN=db_live_xxx node cli/index.js scan ./src
-            </span>
-            <span className="text-zinc-400 text-[11px]">
-              Turns // TODO &amp; // FIXME lines into board cards
-            </span>
-          </div>
-        </div>
+          
+<div className="rounded-xl bg-zinc-950 text-zinc-200 px-4 py-3 text-xs font-mono-code flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  <div className="flex items-center justify-between gap-3 min-w-0">
+    <span className="min-w-0 break-all">
+      <span className="text-emerald-400">$</span>{" "}
+      {cliCmd}
+    </span>
+
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(cliCmd);
+          setCliCopied(true);
+          setTimeout(() => setCliCopied(false), 1500);
+        } catch (error) {
+          console.error("Failed to copy CLI command:", error);
+        }
+      }}
+      className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] shrink-0"
+    >
+      {cliCopied ? "Copied!" : "Copy"}
+    </button>
+  </div>
+
+  <span className="text-zinc-400 text-[11px]">
+    Turns // TODO &amp; // FIXME lines into board cards
+  </span>
+</div>
+</div>
+
       )}
     </section>
   );
