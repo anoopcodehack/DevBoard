@@ -47,7 +47,7 @@ const SharedTaskPage = () => {
         if (cancelled) return;
         setError(
           err.response?.data?.message ||
-            "This shared link does not exist or public sharing was turned off.",
+          "This shared link does not exist or public sharing was turned off.",
         );
         document.title = "Shared Card Not Found — DevBoard";
       })
@@ -171,9 +171,8 @@ const SharedTaskPage = () => {
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2 flex-wrap">
               <span
-                className={`px-2 py-0.5 rounded text-[10px] font-mono-code uppercase font-semibold border ${
-                  PRIORITY_STYLE[task.priority] || PRIORITY_STYLE.medium
-                }`}
+                className={`px-2 py-0.5 rounded text-[10px] font-mono-code uppercase font-semibold border ${PRIORITY_STYLE[task.priority] || PRIORITY_STYLE.medium
+                  }`}
               >
                 {task.priority || "medium"}
               </span>
@@ -266,17 +265,26 @@ const SharedTaskPage = () => {
                         key={idx}
                         type="button"
                         onClick={() => setSelectedSnippet(idx)}
-                        className={`text-[10px] font-mono-code px-2 py-0.5 rounded ${
-                          selectedSnippet === idx
-                            ? "bg-zinc-800 text-zinc-100"
-                            : "text-zinc-400 hover:text-zinc-200"
-                        }`}
+                        className={`text-[10px] font-mono-code px-2 py-0.5 rounded ${selectedSnippet === idx
+                          ? "bg-zinc-800 text-zinc-100"
+                          : "text-zinc-400 hover:text-zinc-200"
+                          }`}
                       >
                         {s.language || `snippet ${idx + 1}`}
                       </button>
                     ))}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard?.writeText(activeSnippet?.code || "");
+                    toast.success("Snippet copied!");
+                  }}
+                  className="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[10px] font-mono-code transition"
+                >
+                  Copy
+                </button>
                 {runnable && (
                   <button
                     type="button"
