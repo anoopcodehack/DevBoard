@@ -24,18 +24,19 @@ Generic task boards are designed for managers, not software engineers. DevBoard 
 
 - **Kanban Board & Sprints** — Drag-and-drop across Backlog, In Progress, In Review, and Completed, with WIP column limits, custom columns, batch select/move/tag, blocked-by dependencies, and board zoom
 - **Code Snippets, Live Runner & Gists** — Attach syntax-highlighted snippets (`JavaScript`, `TypeScript`, `Python`, `Bash`, `SQL`, `JSON`, `CSS`, `HTML`), execute JS/HTML/CSS safely inside a sandboxed iframe runner right inside tasks, detect common code smells, and publish snippets as secret GitHub Gists
-- **Paste Stack Trace → Instant Bug Card** — Paste a Node/JS/Python error log or stack trace directly into the Task Modal to auto-extract the error title, top stack frame, file/line hint, priority, and debugging subtasks
-- **Zero-Click Git Commit & PR Sync** — Import open GitHub issues, auto-create tasks (`#task`, `#todo`, `#urgent`), or move existing tasks automatically from commits and PRs (`wip #DB-xxxx` → In Progress, `review #DB-xxxx` / PR opened → In Review, `fixes #DB-xxxx` / PR merged → Done)
-- **Subtasks & Start Flow Focus Mode** — Break tasks down into checkable subtasks and launch an isolated Flow Mode view combining a dedicated Pomodoro timer, subtask checklist, live snippet runner, and auto-logged Standup entries
-- **DevBoard CLI (`capture` Crash-to-Card & `// TODO:` Scanner)** — Generate a `db_live_` bearer token in your Developer Profile and run `node cli/index.js capture -- npm test` to automatically capture failing stack traces + local source lines into bug cards, or `scan ./src` to turn `// TODO:` comments into tasks
-- **Shareable Live Repro Cards & 1-Click Clone (`/share/:shareId`)** — Toggle **Share Public Link** on any card to share a login-free read-only URL where teammates can view reproduction steps, execute JS/HTML/CSS snippets live in the browser, and click **Clone to My Board**
-- **Built-in MCP Server (`devboard-mcp`) & Copy AI Prompt** — Connect DevBoard directly to Cursor, Claude Code, or Antigravity via stdio MCP (`list_tasks`, `get_task`, `create_task`, `move_task_status`, `toggle_subtask`), or copy structured task prompts in 1 click from any card
-- **Zero-Config CLI (`init`, `capture`, `scan`) & Discord/Slack Standups** — Run `node cli/index.js init` to configure `.devboardrc.json`, pipe crashes via `capture -- npm test`, or post daily standups straight to Discord/Slack webhooks
-- **AI Task Helpers** — Generate task descriptions, score task complexity (`1–10`), and suggest code tags using Google Gemini (with optional Anthropic Claude support for complexity scoring)
+- **Paste Stack Trace & Zero-Form Quick Capture (`Ctrl+V` anywhere)** — Paste a Node/JS/Python stack trace, GitHub issue/PR URL, `// TODO`, or quick note directly into the Dashboard Quick Capture bar (or press `Ctrl+V` anywhere on the board, or use the 1-click **Bug Bookmarklet**) to turn errors into structured bug cards instantly
+- **Resume Where You Left Off (`pause` / `resume`)** — Save your active task, Git branch, modified files, last error, and next step from **Flow Mode** or CLI (`node cli/index.js pause`), then resume from the top **Resume Flow** banner or copy a full AI Resume Prompt for Cursor / Claude / Antigravity
+- **Zero-Click Git Commit, PR Sync & Git Hooks** — Import open GitHub issues, auto-create tasks (`#task`, `#todo`, `#urgent`), move cards automatically from commits and PRs (`wip #DB-xxxx` → In Progress, `review #DB-xxxx` / PR opened → In Review, `fixes #DB-xxxx` / PR merged → Done), or run `node cli/index.js hook install` for automatic branch-switch snapshots & `#DB-xxxx` commit hints
+- **Subtasks, Flow Mode & Live Co-Focus Rooms (`/focus/:roomId`)** — Break tasks into checklists, run solo Flow Mode with a per-task Pomodoro timer, or launch a live **Co-Focus Room** synced via Socket.IO so teammates share a 25:00 timer and active task presence in real time
+- **DevBoard CLI (`capture`, `scan`, `pause`, `resume`, `standup`, `hook`)** — Generate a `db_live_` bearer token in your Developer Profile to capture crashes (`capture -- npm test`), scan `// TODO:` comments (`scan ./src`), save/resume git context, post Git + board standups (`standup --post`), or install local git hooks
+- **Public Repro Cards (`/share/:shareId`), Proof-of-Work Board (`/share/board/:token`), README SVG Badge & Bug Intake** — Share login-free Repro cards with 1-click **Clone to My Board**, share a public board with 14-day velocity stats, embed a live **GitHub README Velocity SVG Badge** (`GET /api/v1/share/badge/:token.svg`), or enable **Zero-Signup Public Bug Intake** so testers can drop bug reports straight into your Backlog
+- **Built-in MCP Server (`devboard-mcp`) & Copy AI Prompt** — Connect DevBoard directly to Cursor, Claude Code, or Antigravity via stdio MCP (`list_tasks`, `get_task`, `create_task`, `move_task_status`, `toggle_subtask`), or copy structured AI resume/fix prompts in 1 click from any card
+- **Zero-Config CLI (`init`, `capture`, `scan`, `standup`) & Discord/Slack Webhooks** — Run `node cli/index.js init` to configure `.devboardrc.json`, pull last-24h Git commits into your Daily Standup in the app or CLI, and post updates straight to Discord/Slack
+- **AI Task & Review Helpers** — Generate task descriptions, score task complexity (`1–10`), suggest code tags, and paste any `git diff` into **AI Diff → Checks** to auto-generate targeted review checklists using Google Gemini (with optional Anthropic Claude support for complexity scoring)
 - **Pomodoro & Velocity Analytics** — 25/5 minute focus cycles with ambient rain audio, Activity Velocity heatmap, Sprint Burndown chart, Analytics dashboard, and XP/Level progression
-- **Real-Time Collaboration** — Live board updates, online user count, team activity ticker, and pair-programming session links via Socket.IO
-- **Developer Tools & Exports** — Command Palette (`Ctrl/Cmd + K`), voice task creation, Developer Profile & outgoing webhooks (Zapier/n8n), CSV import/export, PDF/Markdown/JSON export, and QR task sharing
-- **Authentication** — Dedicated Home & Sign In / Sign Up flow with JWT auth, `bcryptjs` hashing, and multi-device session revocation (`logout-all`)
+- **Real-Time Collaboration** — Live board updates, online user count, team activity ticker, synced Co-Focus rooms, and pair-programming session links via Socket.IO
+- **Developer Tools & Multi-Language Landing Page** — Command Palette (`Ctrl/Cmd + K`), voice task creation, 6-language Landing Page switcher (`English`, `हिन्दी`, `ಕನ್ನಡ`, `தமிழ்`, `తెలుగు`, `മലയാളം`), Developer Profile & webhooks (Zapier/n8n), CSV import/export, PDF/Markdown/JSON export, and QR task sharing
+- **Authentication** — Dedicated Home & Sign In / Sign Up flow with Email/Password (`bcryptjs` + JWT), **Continue with Google**, **Continue with GitHub**, and multi-device session revocation (`logout-all`)
 
 ---
 
@@ -56,12 +57,11 @@ Generic task boards are designed for managers, not software engineers. DevBoard 
 ```text
 DevBoard/
 └── devboard/
-devboard/
-├── package.json         # Root runner scripts & DevBoard CLI / MCP bins
-├── cli/index.js         # Zero-dependency CLI (init, add, list, scan, capture)
-├── cli/mcp.js           # Zero-dependency MCP server for Cursor / Claude / Antigravity
-├── client/              # React + Vite + Tailwind frontend
-└── server/              # Express + Mongoose + Socket.IO API
+    ├── package.json     # Root runner scripts & DevBoard CLI / MCP bins
+    ├── cli/index.js     # Zero-dependency CLI (init, add, list, scan, capture, pause, resume, standup, hook)
+    ├── cli/mcp.js       # Zero-dependency MCP server for Cursor / Claude / Antigravity
+    ├── client/          # React + Vite + Tailwind frontend
+    └── server/          # Express + Mongoose + Socket.IO API
 ```
 
 ---
@@ -115,7 +115,9 @@ Configure these in `devboard/server/.env` (see [server/.env.example](./devboard/
 | `GITHUB_WEBHOOK_SECRET` | No | Secret to verify GitHub `push` / `pull_request` webhook signatures (`x-hub-signature-256`) |
 | `GITHUB_CLIENT_ID` | No | Enables **Continue with GitHub** 1-click OAuth sign-in on `/login` |
 | `GITHUB_CLIENT_SECRET` | No | GitHub OAuth App client secret (callback: `<BACKEND_URL>/api/v1/auth/github/callback`) |
-| `BACKEND_URL` | No | Public backend origin used to construct the GitHub OAuth callback URL |
+| `GOOGLE_CLIENT_ID` | No | Enables **Continue with Google** 1-click OAuth sign-in on `/login` |
+| `GOOGLE_CLIENT_SECRET` | No | Google OAuth 2.0 client secret (callback: `<BACKEND_URL>/api/v1/auth/google/callback`) |
+| `BACKEND_URL` | No | Public backend origin used to construct OAuth callback URLs (`http://localhost:5000` locally) |
 
 If deploying the frontend separately (e.g. Vercel), set `VITE_API_URL` in `devboard/client/.env` to your backend URL.
 
@@ -139,6 +141,7 @@ Include `#task` or `#todo` in a commit message to create a Backlog card (`#urgen
 | Key | Action |
 |---|---|
 | `Ctrl / Cmd + K` | Open Command Palette |
+| `Ctrl / Cmd + V` | Quick Capture pasted error, GitHub URL, `// TODO`, or note on the board |
 | `N` | Create a new task |
 | `/` | Focus search bar |
 | `Space` | Create task with voice |
@@ -155,11 +158,12 @@ Include `#task` or `#todo` in a commit message to create a Backlog card (`#urgen
 | Prefix | Endpoints |
 |---|---|
 | `/api/v1/health` | `GET` server, memory & MongoDB status |
-| `/api/v1/auth` | `POST /register`, `POST /login`, `GET /github/status`, `GET /github`, `POST /github/exchange`, `GET /me`, `PUT /profile`, `POST /api-token`, `POST /standup-webhook`, `POST /logout-all` |
-| `/api/v1/tasks` | `GET /`, `GET /public/:shareId`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/share`, `POST /clone/:shareId`, `POST /:id/snippets`, `PATCH /:id/pomodoro` |
+| `/api/v1/auth` | `POST /register`, `POST /login`, `GET /oauth/status`, `GET /github/status`, `GET /github`, `GET /google/status`, `GET /google`, `POST /oauth/exchange`, `GET /me`, `PUT /profile`, `POST /api-token`, `POST /standup-webhook`, `POST /logout-all` |
+| `/api/v1/tasks` | `GET /`, `GET /public/:shareId`, `POST /pause`, `GET /resume/latest`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/share`, `POST /clone/:shareId`, `POST /:id/snippets`, `PATCH /:id/pomodoro` |
+| `/api/v1/share` | `GET /status`, `POST /enable`, `POST /intake-toggle`, `DELETE /disable`, `GET /badge/:token.svg`, `POST /:token/intake`, `GET /:token` |
 | `/api/v1/sprints` | `GET /active` |
 | `/api/v1/github` | `GET /issues?repo=owner/repo`, `POST /import`, `POST /webhook` |
-| `/api/v1/ai` | `POST /generate-description`, `POST /complexity`, `POST /suggest-tags` |
+| `/api/v1/ai` | `POST /generate-description`, `POST /complexity`, `POST /suggest-tags`, `POST /review-diff` |
 
 ---
 
