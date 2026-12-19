@@ -219,6 +219,11 @@ const TaskModal = ({
   const [reassigningTo, setReassigningTo] = useState("");
   const [showQR, setShowQR] = useState(false);
   const [sharingLoading, setSharingLoading] = useState(false);
+  const [showDiffReview, setShowDiffReview] = useState(false);
+  const [diffInput, setDiffInput] = useState("");
+  const [diffReviewLoading, setDiffReviewLoading] = useState(false);
+  const [diffReviewResult, setDiffReviewResult] = useState(null);
+  const [diffReviewError, setDiffReviewError] = useState("");
   const { deleteTask, addTask, allTasks, user, toggleShareTask } = useBoard();
   const liveTask = task?._id
     ? allTasks.find((item) => String(item._id) === String(task._id)) || task
@@ -563,12 +568,53 @@ const TaskModal = ({
           typeof apiErr?.error === "string"
             ? apiErr.error
             : apiErr?.error?.message || apiErr?.message;
-        setComplexityError(
-          msg || err.message || "Could not analyze task complexity."
-        );
+      setComplexityError(
+        msg || err.message || "Could not analyze task complexity."
+      );
       }
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const handleReviewDiff = async () => {
+    if (!diffInput.trim()) {
+      setDiffReviewError("Paste a git diff or code change first.");
+      return;
+    }
+    const token = user?.token || user?.jwt;
+    setDiffReviewLoading(true);
+    setDiffReviewError("");
+    try {
+      const { data } = await axios.post(
+        "/api/v1/ai/review-diff",
+        { title: form.title, diff: diffInput },
+        token && token !== "mock-token"
+          ? { headers: { Authorization: `Bearer ${token}` } }
+          : undefined
+      );
+      setDiffReviewResult(data);
+      const existing = new Set(
+        form.subtasks.map((s) => String(s.text || "").trim().toLowerCase())
+      );
+      const freshChecks = (Array.isArray(data?.checks) ? data.checks : [])
+        .filter((c) => !existing.has(String(c).trim().toLowerCase()))
+        .map((c) => ({ text: c, done: false }));
+      if (freshChecks.length > 0) {
+        setForm((prev) => ({
+          ...prev,
+          subtasks: [...prev.subtasks, ...freshChecks],
+        }));
+      }
+      toast.success(`Added ${freshChecks.length} AI code review checks`);
+    } catch (err) {
+      const msg =
+        err.response?.data?.error ||
+        err.response?.data?.message ||
+        "Could not generate AI diff review.";
+      setDiffReviewError(msg);
+    } finally {
+      setDiffReviewLoading(false);
     }
   };
 
@@ -1860,21 +1906,69 @@ ${task.snippets
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 Subtasks ({form.subtasks.filter((s) => s.done).length}/{form.subtasks.length})
               </span>
-              {form.subtasks.some((s) => s.done) && (
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      subtasks: prev.subtasks.filter((s) => !s.done),
-                    }))
-                  }
-                  className="text-[11px] font-mono-code text-rose-600 hover:text-rose-700 hover:underline"
+                  onClick={() => setShowDiffReview((v) => !v)}
+                  className="text-[11px] font-mono-code text-purple-600 hover:text-purple-700 hover:underline inline-flex items-center gap-1"
                 >
-                  Clear done
+                  <SparklesIcon className="w-3 h-3" />
+                  <span>{showDiffReview ? "Hide Diff Review" : "AI Diff → Checks"}</span>
                 </button>
-              )}
+                {form.subtasks.some((s) => s.done) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        subtasks: prev.subtasks.filter((s) => !s.done),
+                      }))
+                    }
+                    className="text-[11px] font-mono-code text-rose-600 hover:text-rose-700 hover:underline"
+                  >
+                    Clear done
+                  </button>
+                )}
+              </div>
             </div>
+            {showDiffReview && (
+              <div className="p-2.5 rounded-lg bg-purple-50/70 border border-purple-200 space-y-2">
+                <textarea
+                  rows={3}
+                  value={diffInput}
+                  onChange={(e) => {
+                    setDiffInput(e.target.value);
+                    if (diffReviewError) setDiffReviewError("");
+                  }}
+                  placeholder="Paste `git diff` or changed code here to auto-generate AI review checks..."
+                  className="w-full bg-white border border-purple-200 rounded-lg px-2.5 py-1.5 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-purple-500 resize-none"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono-code text-purple-700">
+                    Generates 3–5 targeted review checks into Subtasks
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleReviewDiff}
+                    disabled={diffReviewLoading || !diffInput.trim()}
+                    className="px-2.5 py-1 rounded-md bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-mono-code disabled:opacity-40"
+                  >
+                    {diffReviewLoading ? "Reviewing..." : "Generate Checks"}
+                  </button>
+                </div>
+                {diffReviewError && (
+                  <p className="text-[11px] font-mono-code text-rose-600">{diffReviewError}</p>
+                )}
+                {diffReviewResult && (
+                  <div className="text-[11px] bg-white border border-purple-200 rounded-md p-2 space-y-1">
+                    <span className="inline-block px-1.5 py-0.5 rounded font-mono-code uppercase text-[10px] font-semibold bg-zinc-100 text-zinc-800 mr-2">
+                      Risk: {diffReviewResult.risk}
+                    </span>
+                    <span className="text-zinc-700">{diffReviewResult.summary}</span>
+                  </div>
+                )}
+              </div>
+            )}
             {form.subtasks.length > 0 && (
               <div className="space-y-1">
                 {form.subtasks.map((sub, idx) => (

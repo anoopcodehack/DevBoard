@@ -82,7 +82,11 @@ app.set("io", io);
 
 app.use(responseTime);
 app.use(morgan("dev"));
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }),
+);
 
 app.use(
   cors({
@@ -145,6 +149,17 @@ app.get(`${API_VERSION}/health`, (req, res) => {
 app.get("/", (req, res) => res.json({ message: "DevBoard API running" }));
 
 const onlineSockets = new Set();
+const focusRooms = new Map();
+
+const serializeFocusRoom = (roomId) => {
+  const room = focusRooms.get(roomId);
+  if (!room) return null;
+  return {
+    roomId,
+    participants: [...room.participants.values()],
+    timer: room.timer,
+  };
+};
 
 io.use(async (socket, next) => {
   try {
@@ -156,10 +171,10 @@ io.use(async (socket, next) => {
     let user = null;
     if (token.startsWith("db_live_")) {
       const apiTokenHash = crypto.createHash("sha256").update(token).digest("hex");
-      user = await User.findOne({ apiTokenHash }).select("_id");
+      user = await User.findOne({ apiTokenHash }).select("_id name");
     } else {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const found = await User.findById(decoded.id).select("_id tokenVersion");
+      const found = await User.findById(decoded.id).select("_id name tokenVersion");
       if (found && decoded.tokenVersion === found.tokenVersion) {
         user = found;
       }
@@ -167,6 +182,7 @@ io.use(async (socket, next) => {
 
     if (!user) return next(new Error("Authentication error"));
     socket.userId = String(user._id);
+    socket.userName = user.name || "Developer";
     next();
   } catch {
     next(new Error("Authentication error"));
@@ -179,7 +195,91 @@ io.on("connection", (socket) => {
   onlineSockets.add(socket.id);
   io.emit("users:online", onlineSockets.size);
 
+  const leaveFocusRoom = (roomId) => {
+    const cleanId = String(roomId || "").trim();
+    if (!cleanId) return;
+    const room = focusRooms.get(cleanId);
+    if (!room) return;
+    room.participants.delete(socket.id);
+    socket.leave(`focus:${cleanId}`);
+    if (room.participants.size === 0) {
+      focusRooms.delete(cleanId);
+    } else {
+      io.to(`focus:${cleanId}`).emit("focus:room-state", serializeFocusRoom(cleanId));
+    }
+  };
+
+  socket.on("focus:join", ({ roomId, taskTitle = "" } = {}) => {
+    const cleanId = String(roomId || "").trim().slice(0, 64);
+    if (!cleanId) return;
+    if (socket.focusRoomId && socket.focusRoomId !== cleanId) {
+      leaveFocusRoom(socket.focusRoomId);
+    }
+    socket.focusRoomId = cleanId;
+    socket.join(`focus:${cleanId}`);
+    if (!focusRooms.has(cleanId)) {
+      focusRooms.set(cleanId, {
+        participants: new Map(),
+        timer: {
+          secondsLeft: 25 * 60,
+          isRunning: false,
+          isBreak: false,
+          updatedAt: Date.now(),
+        },
+      });
+    }
+    const room = focusRooms.get(cleanId);
+    room.participants.set(socket.id, {
+      socketId: socket.id,
+      userId: socket.userId,
+      name: socket.userName,
+      taskTitle: String(taskTitle || "").trim().slice(0, 120),
+    });
+    io.to(`focus:${cleanId}`).emit("focus:room-state", serializeFocusRoom(cleanId));
+  });
+
+  socket.on("focus:task", ({ roomId, taskTitle = "" } = {}) => {
+    const cleanId = String(roomId || socket.focusRoomId || "").trim();
+    const room = focusRooms.get(cleanId);
+    const participant = room?.participants.get(socket.id);
+    if (!room || !participant) return;
+    participant.taskTitle = String(taskTitle || "").trim().slice(0, 120);
+    io.to(`focus:${cleanId}`).emit("focus:room-state", serializeFocusRoom(cleanId));
+  });
+
+  socket.on("focus:timer", ({ roomId, secondsLeft, isRunning, isBreak } = {}) => {
+    const cleanId = String(roomId || socket.focusRoomId || "").trim();
+    const room = focusRooms.get(cleanId);
+    if (!room) return;
+    const safeSeconds = Math.max(0, Math.min(3600, Math.round(Number(secondsLeft) || 0)));
+    room.timer = {
+      secondsLeft: safeSeconds,
+      isRunning: Boolean(isRunning),
+      isBreak: Boolean(isBreak),
+      updatedAt: Date.now(),
+    };
+    io.to(`focus:${cleanId}`).emit("focus:room-state", serializeFocusRoom(cleanId));
+  });
+
+  socket.on("focus:celebrate", ({ roomId } = {}) => {
+    const cleanId = String(roomId || socket.focusRoomId || "").trim();
+    if (!cleanId) return;
+    io.to(`focus:${cleanId}`).emit("focus:celebrate", {
+      by: socket.userName,
+      at: Date.now(),
+    });
+  });
+
+  socket.on("focus:leave", ({ roomId } = {}) => {
+    const target = roomId || socket.focusRoomId;
+    socket.focusRoomId = null;
+    leaveFocusRoom(target);
+  });
+
   socket.on("disconnect", () => {
+    if (socket.focusRoomId) {
+      leaveFocusRoom(socket.focusRoomId);
+    }
     onlineSockets.delete(socket.id);
     io.emit("users:online", onlineSockets.size);
   });

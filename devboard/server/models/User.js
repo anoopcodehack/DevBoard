@@ -21,6 +21,7 @@ const userSchema = new mongoose.Schema(
     apiTokenHash: { type: String, default: "" },
     apiTokenPrefix: { type: String, default: "" },
     shareToken: { type: String, default: null },
+    shareIntakeEnabled: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

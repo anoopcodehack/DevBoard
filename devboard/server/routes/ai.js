@@ -199,4 +199,62 @@ suggestedTags = suggestedTags
 
 })
 
+router.post('/review-diff', protect, async (req, res) => {
+  try {
+    const { title = '', diff = '' } = req.body || {};
+    if (typeof diff !== 'string' || !diff.trim() || diff.length > 12000) {
+      return res.status(400).json({
+        error: 'A code diff (1 to 12,000 characters) is required for AI review.',
+      });
+    }
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(503).json({ error: 'GEMINI_API_KEY is not configured.' });
+    }
+
+    const prompt = `You are a senior code reviewer. Review this git diff / code change and return STRICT JSON only (no markdown fences) with this exact shape:
+{"risk":"low"|"medium"|"high","summary":"one concise sentence","checks":["specific review check 1","specific review check 2","specific review check 3"]}
+
+Task Title: ${String(title || 'Code Review').slice(0, 120)}
+Diff:
+${diff.trim()}`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+    });
+    const raw = stripMarkdownCodeFences(response.text || '{}');
+    let parsed = {};
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      const match = raw.match(/\{[\s\S]*\}/);
+      parsed = match ? JSON.parse(match[0]) : {};
+    }
+
+    const risk = ['low', 'medium', 'high'].includes(String(parsed.risk).toLowerCase())
+      ? String(parsed.risk).toLowerCase()
+      : 'medium';
+    const summary =
+      typeof parsed.summary === 'string' && parsed.summary.trim()
+        ? parsed.summary.trim().slice(0, 260)
+        : 'Review changes for edge cases, auth checks, and regression coverage.';
+    const checks = Array.isArray(parsed.checks)
+      ? parsed.checks
+          .filter((c) => typeof c === 'string' && c.trim())
+          .map((c) => c.trim().slice(0, 180))
+          .slice(0, 5)
+      : ['Verify error handling and edge cases', 'Check auth & validation paths'];
+
+    return res.status(200).json({ risk, summary, checks });
+  } catch (err) {
+    console.error('Error reviewing diff with AI:', err);
+    const isInvalidKey = /API_KEY_INVALID|API key not valid/i.test(err?.message || '');
+    return res.status(isInvalidKey ? 503 : 500).json({
+      error: isInvalidKey
+        ? 'Gemini API key is invalid. Update GEMINI_API_KEY in server/.env.'
+        : 'Failed to generate AI diff review.',
+    });
+  }
+});
+
 module.exports = router;

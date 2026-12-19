@@ -324,6 +324,7 @@ Commands:
   pause ["<next step>"] [--task=#DB-xxxx] [--error="..."]   Save current git branch, dirty files & next step
   resume                                     Show latest paused session + AI resume prompt
   standup [--hours=24] [--post]              Build standup from git commits + DevBoard tasks (--post sends to webhook)
+  hook [install|uninstall|status]            Install git hooks to auto-snapshot on branch switch & remind #DB-xxxx on commits
 
 Environment / Config:
   DEVBOARD_TOKEN   Personal API token (db_live_...)
@@ -614,6 +615,84 @@ async function main() {
       console.log("\nPosted standup to your configured webhook!");
     }
     return;
+  }
+
+  if (command === "hook") {
+    const action = (positional[0] || "install").toLowerCase();
+    const gitDir = runGit(["rev-parse", "--git-dir"]);
+    if (!gitDir) {
+      throw new Error("Not inside a git repository. Run inside a git project.");
+    }
+    const hooksDir = path.resolve(process.cwd(), gitDir, "hooks");
+    const markerStart = "# devboard-hook-start";
+    const markerEnd = "# devboard-hook-end";
+    const cliEntry = path.resolve(__dirname, "index.js").replace(/\\/g, "/");
+
+    const hookBlocks = {
+      "post-checkout": [
+        markerStart,
+        `# Auto-save DevBoard context snapshot when switching branches ($3 == 1)`,
+        `if [ "$3" = "1" ]; then`,
+        `  BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")`,
+        `  (node "${cliEntry}" pause "Switched to branch $BRANCH" >/dev/null 2>&1 || true) &`,
+        `fi`,
+        markerEnd,
+      ].join("\n"),
+      "prepare-commit-msg": [
+        markerStart,
+        `# Append active DevBoard #DB-xxxx task hints as comments if not already referenced`,
+        `MSG_FILE="$1"`,
+        `if [ -n "$MSG_FILE" ] && [ -f "$MSG_FILE" ] && ! grep -qiE "#DB-[a-f0-9]{4}" "$MSG_FILE"; then`,
+        `  ACTIVE=$(node "${cliEntry}" list --status=inprogress 2>/dev/null | head -n 3 | sed 's/^/# DevBoard: /' || true)`,
+        `  if [ -n "$ACTIVE" ]; then printf "\\n%s\\n" "$ACTIVE" >> "$MSG_FILE"; fi`,
+        `fi`,
+        markerEnd,
+      ].join("\n"),
+    };
+
+    const stripBlock = (content) =>
+      content
+        .replace(new RegExp(`${markerStart}[\\s\\S]*?${markerEnd}\\n?`, "g"), "")
+        .trimEnd();
+
+    if (action === "status") {
+      for (const name of Object.keys(hookBlocks)) {
+        const p = path.join(hooksDir, name);
+        const installed = fs.existsSync(p) && fs.readFileSync(p, "utf8").includes(markerStart);
+        console.log(`${name}: ${installed ? "installed" : "not installed"}`);
+      }
+      return;
+    }
+
+    if (action === "uninstall") {
+      for (const name of Object.keys(hookBlocks)) {
+        const p = path.join(hooksDir, name);
+        if (!fs.existsSync(p)) continue;
+        const cleaned = stripBlock(fs.readFileSync(p, "utf8"));
+        if (!cleaned || cleaned === "#!/bin/sh") {
+          fs.unlinkSync(p);
+        } else {
+          fs.writeFileSync(p, `${cleaned}\n`, { mode: 0o755 });
+        }
+      }
+      console.log("Removed DevBoard git hooks cleanly.");
+      return;
+    }
+
+    if (action === "install") {
+      fs.mkdirSync(hooksDir, { recursive: true });
+      for (const [name, block] of Object.entries(hookBlocks)) {
+        const p = path.join(hooksDir, name);
+        const prev = fs.existsSync(p) ? stripBlock(fs.readFileSync(p, "utf8")) : "#!/bin/sh";
+        const body = `${prev || "#!/bin/sh"}\n\n${block}\n`;
+        fs.writeFileSync(p, body, { mode: 0o755 });
+      }
+      console.log(`Installed DevBoard git hooks in ${hooksDir} (post-checkout, prepare-commit-msg).`);
+      console.log("Run `node cli/index.js hook uninstall` anytime to remove.");
+      return;
+    }
+
+    throw new Error(`Unknown hook subcommand "${action}". Use: install | uninstall | status`);
   }
 
   console.error(`Unknown command: ${command}`);

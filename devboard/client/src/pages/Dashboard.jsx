@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
 import KanbanBoard from "../components/Board/KanbanBoard";
@@ -43,6 +43,7 @@ import {
   ZedIcon,
   CopyIcon,
   CodeIcon,
+  UsersIcon,
 } from "../components/common/Icons";
 import { openVisit, touchVisit } from "../utils/lastVisit";
 import { timeAgo } from "../utils/timeAgo";
@@ -261,13 +262,19 @@ const Dashboard = () => {
     setActiveTag,
     recentActivity,
   } = useBoard();
+  const navigate = useNavigate();
   const { stars, loading: starsLoading } = useGithubStars();
   const [shareToken, setShareToken] = useState(null);
+  const [shareRawToken, setShareRawToken] = useState(null);
+  const [shareIntakeEnabled, setShareIntakeEnabled] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [shareLoading, setShareLoading] = useState(false);
 
   useEffect(() => {
     if (!user?.token || user.token === "mock-token") {
       setShareToken(null);
+      setShareRawToken(null);
+      setShareIntakeEnabled(false);
       return;
     }
     let cancelled = false;
@@ -277,6 +284,8 @@ const Dashboard = () => {
       })
       .then(({ data }) => {
         if (!cancelled && data?.token) {
+          setShareRawToken(data.token);
+          setShareIntakeEnabled(Boolean(data.intakeEnabled));
           setShareToken(`${window.location.origin}/share/board/${data.token}`);
         }
       })
@@ -285,6 +294,18 @@ const Dashboard = () => {
       cancelled = true;
     };
   }, [user?.token]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const captured = params.get("capture");
+    if (!captured) return;
+    window.history.replaceState({}, "", window.location.pathname);
+    const parsed = buildQuickCaptureTask(captured);
+    if (!parsed) return;
+    addTask(parsed.payload)
+      .then(() => toast.success("Captured from DevBoard Bookmarklet!"))
+      .catch(() => setQuickInput(captured));
+  }, []);
   const gamification = useXP();
 
   const calculateDebtScore = () => {
@@ -1059,6 +1080,7 @@ const Dashboard = () => {
         setShowProfileModal(false);
         setShowGithubImport(false);
         setShowWebhookSettings(false);
+        setShowShareModal(false);
         return;
       }
       const target = e.target;
@@ -1699,20 +1721,46 @@ ${stuck
     setShareLoading(true);
     try {
       const { data } = await axios.post("/api/v1/share/enable", {}, webhookHeaders);
-      const shareUrl = data?.token
-        ? `${window.location.origin}/share/board/${data.token}`
+      const tokenVal = data?.token || String(data?.url || "").split("/").pop();
+      const shareUrl = tokenVal
+        ? `${window.location.origin}/share/board/${tokenVal}`
         : data?.url;
       if (!shareUrl) throw new Error("Share link unavailable");
+      setShareRawToken(tokenVal || null);
+      setShareIntakeEnabled(Boolean(data?.intakeEnabled));
       setShareToken(shareUrl);
+      setShowShareModal(true);
 
       try {
         await navigator.clipboard?.writeText(shareUrl);
-        toast.success("Read-only board link copied to clipboard!");
+        toast.success("Board link copied — README badge & Bug Intake ready!");
       } catch {
-        toast.info("Board sharing enabled — use the Copy button in the navbar.");
+        toast.info("Board sharing enabled.");
       }
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to enable board sharing");
+    } finally {
+      setShareLoading(false);
+    }
+  };
+
+  const toggleIntake = async () => {
+    if (!user?.token || user.token === "mock-token") return;
+    setShareLoading(true);
+    try {
+      const { data } = await axios.post(
+        "/api/v1/share/intake-toggle",
+        { enabled: !shareIntakeEnabled },
+        webhookHeaders
+      );
+      setShareIntakeEnabled(Boolean(data?.intakeEnabled));
+      toast.success(
+        data?.intakeEnabled
+          ? "Public Bug Intake enabled — anyone with the link can drop bugs!"
+          : "Public Bug Intake turned off"
+      );
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to update intake setting");
     } finally {
       setShareLoading(false);
     }
@@ -1724,6 +1772,9 @@ ${stuck
     try {
       await axios.delete("/api/v1/share/disable", webhookHeaders);
       setShareToken(null);
+      setShareRawToken(null);
+      setShareIntakeEnabled(false);
+      setShowShareModal(false);
       toast.info("Public board sharing turned off");
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to disable board sharing");
@@ -2429,54 +2480,37 @@ ${stuck
             </button>
           </div>
 
-          {/* View-only Shareable Board Link */}
+          {/* Co-Focus Room */}
+          <button
+            type="button"
+            onClick={() => navigate(`/focus/${Math.random().toString(36).slice(2, 8)}`)}
+            title="Start a Live Co-Focus Room (Synced Pomodoro with teammates)"
+            className="btn-tactile px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-xs font-mono-code text-indigo-700 transition inline-flex items-center gap-1 whitespace-nowrap"
+          >
+            <UsersIcon className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Co-Focus</span>
+          </button>
+
+          {/* View-only Shareable Board Link, README Badge & Bug Intake */}
           {shareToken ? (
-            <div className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-mono-code overflow-hidden">
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard?.writeText(shareToken);
-                    toast.success("Copied view-only board link");
-                  } catch {
-                    toast.info(shareToken);
-                  }
-                }}
-                title={`Copy shared board URL (${shareToken})`}
-                className="px-2.5 py-1 hover:bg-emerald-100 transition inline-flex items-center gap-1"
-              >
-                <CopyIcon className="w-3 h-3" />
-                <span>Shared</span>
-              </button>
-              <a
-                href={shareToken}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Open public board view"
-                className="px-1.5 py-1 border-l border-emerald-200 hover:bg-emerald-100 transition"
-              >
-                <ExternalLinkIcon className="w-3 h-3" />
-              </a>
-              <button
-                type="button"
-                onClick={disableSharing}
-                disabled={shareLoading}
-                title="Disable public board sharing"
-                aria-label="Disable public board sharing"
-                className="px-1.5 py-1 border-l border-emerald-200 text-rose-600 hover:bg-rose-50 transition disabled:opacity-50"
-              >
-                <XIcon className="w-3 h-3" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowShareModal(true)}
+              title="Manage shared board, GitHub README Badge & Public Bug Intake"
+              className="btn-tactile px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-mono-code transition inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Shared &amp; Badge</span>
+            </button>
           ) : (
             <button
               type="button"
               onClick={enableSharing}
               disabled={shareLoading}
-              title="Share read-only board link"
+              title="Share board, get GitHub README SVG Badge, or enable Public Bug Intake"
               className="btn-tactile px-2.5 py-1.5 rounded-lg border border-zinc-200 text-xs font-mono-code text-zinc-700 hover:text-black hover:bg-zinc-100 transition disabled:opacity-50 whitespace-nowrap"
             >
-              {shareLoading ? "Sharing..." : "Share Board"}
+              {shareLoading ? "Sharing..." : "Share / Badge"}
             </button>
           )}
 
@@ -3304,6 +3338,174 @@ ${stuck
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Public Board Share, GitHub README Badge, Bug Intake & Bookmarklet Modal */}
+      {showShareModal && shareToken && (
+        <div
+          className="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowShareModal(false);
+          }}
+        >
+          <div className="modal-panel bg-white border border-zinc-200 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50">
+              <div className="flex items-center gap-2">
+                <SparklesIcon className="w-4 h-4 text-emerald-600" />
+                <h3 className="font-semibold text-zinc-900 text-xs uppercase tracking-wider font-mono-code">
+                  Public Board, README Badge &amp; Bug Intake
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowShareModal(false)}
+                className="text-zinc-500 hover:text-zinc-900"
+              >
+                <XIcon className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              {/* Public URL */}
+              <div className="space-y-1.5">
+                <span className="font-mono-code text-[11px] font-semibold uppercase text-zinc-600">
+                  Public Board &amp; Proof-of-Work URL
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={shareToken}
+                    className="flex-1 bg-zinc-50 border border-zinc-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono-code text-zinc-800"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await copyText(shareToken);
+                      toast.success("Copied public board link");
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-zinc-900 text-white text-[11px] font-mono-code"
+                  >
+                    Copy
+                  </button>
+                  <a
+                    href={shareToken}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-[11px] font-mono-code"
+                  >
+                    Open
+                  </a>
+                </div>
+              </div>
+
+              {/* Public Bug Intake Toggle */}
+              <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold text-zinc-900 text-xs">
+                    Zero-Signup Public Bug Intake
+                  </p>
+                  <p className="text-[11px] text-zinc-500 mt-0.5">
+                    Let testers &amp; users drop bug reports/errors straight into your Backlog without signing up.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleIntake}
+                  disabled={shareLoading}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-mono-code font-medium border transition shrink-0 ${
+                    shareIntakeEnabled
+                      ? "bg-rose-600 text-white border-rose-600"
+                      : "bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-100"
+                  }`}
+                >
+                  {shareIntakeEnabled ? "Enabled" : "Enable"}
+                </button>
+              </div>
+
+              {/* Embeddable GitHub README SVG Badge */}
+              {shareRawToken && (() => {
+                const apiOrigin =
+                  import.meta.env.VITE_API_URL?.trim()?.replace(/\/+$/, "") ||
+                  window.location.origin;
+                const badgeUrl = `${apiOrigin}/api/v1/share/badge/${shareRawToken}.svg`;
+                const mdSnippet = `[![DevBoard Velocity](${badgeUrl})](${shareToken})`;
+                return (
+                  <div className="p-3 rounded-xl bg-zinc-950 text-zinc-200 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-mono-code font-semibold text-emerald-400 uppercase">
+                        GitHub README Velocity Badge
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await copyText(mdSnippet);
+                          toast.success("Copied GitHub README Markdown!");
+                        }}
+                        className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono-code text-white"
+                      >
+                        Copy Markdown
+                      </button>
+                    </div>
+                    <img
+                      src={badgeUrl}
+                      alt="DevBoard Velocity Badge"
+                      className="rounded-lg max-w-full"
+                    />
+                    <code className="block text-[10px] text-zinc-400 break-all">
+                      {mdSnippet}
+                    </code>
+                  </div>
+                );
+              })()}
+
+              {/* 1-Click Bug Bookmarklet */}
+              {(() => {
+                const bookmarkletCode = `javascript:(()=>{const t=window.getSelection().toString().trim();const u=location.href;const q=t?t+"\\nURL: "+u:document.title+"\\nURL: "+u;window.open("${window.location.origin}/?capture="+encodeURIComponent(q),"_blank");})();`;
+                return (
+                  <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-blue-950 text-xs">
+                        1-Click Bug Capture Bookmarklet
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await copyText(bookmarkletCode);
+                          toast.success("Copied Bookmarklet URL! Save as a browser bookmark URL.");
+                        }}
+                        className="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-mono-code"
+                      >
+                        Copy Bookmarklet
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-blue-800 leading-relaxed">
+                      Save as a Chrome/Edge bookmark URL. On any broken website, highlight an error and click the bookmark to capture it straight onto your DevBoard!
+                    </p>
+                  </div>
+                );
+              })()}
+
+              <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
+                <button
+                  type="button"
+                  onClick={disableSharing}
+                  disabled={shareLoading}
+                  className="text-xs font-mono-code text-rose-600 hover:text-rose-700"
+                >
+                  Turn Off Public Sharing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowShareModal(false)}
+                  className="px-3.5 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-mono-code"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
