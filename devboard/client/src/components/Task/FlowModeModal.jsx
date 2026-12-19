@@ -5,6 +5,7 @@ import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 import PomodoroTimer from "../Pomodoro/PomodoroTimer";
 import SnippetRunner, { isRunnableLanguage } from "../common/SnippetRunner";
+import { copyText } from "../../utils/copyText";
 import {
   CheckIcon,
   CodeIcon,
@@ -147,6 +148,16 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
   };
 
   const activeSnippet = task.snippets?.[selectedSnippet];
+  const ticketId = `#DB-${String(task._id).slice(-4)}`;
+
+  const handleCopyTicketId = async () => {
+    const ok = await copyText(ticketId);
+    if (ok) {
+      toast.success(`Copied ${ticketId}`);
+    } else {
+      toast.error("Could not copy to clipboard");
+    }
+  };
 
   return (
     <div
@@ -163,9 +174,14 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
               <TargetIcon className="w-3.5 h-3.5" />
               <span>FLOW SESSION</span>
             </span>
-            <span className="text-[11px] font-mono-code text-zinc-500">
-              #DB-{String(task._id).slice(-4)}
-            </span>
+            <button
+              type="button"
+              onClick={handleCopyTicketId}
+              title="Copy ticket ID for git commits"
+              className="text-[11px] font-mono-code text-zinc-600 hover:text-zinc-900 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 px-2 py-0.5 rounded transition"
+            >
+              {ticketId}
+            </button>
             <span className="text-[11px] font-mono-code text-zinc-500">
               · {task.pomodoroCount || 0} sessions
             </span>
