@@ -5,6 +5,7 @@ import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 import PomodoroTimer from "../Pomodoro/PomodoroTimer";
 import SnippetRunner, { isRunnableLanguage } from "../common/SnippetRunner";
+import { copyText } from "../../utils/copyText";
 import {
   CheckIcon,
   CodeIcon,
@@ -39,6 +40,7 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
   const [newSubtask, setNewSubtask] = useState("");
   const [selectedSnippet, setSelectedSnippet] = useState(0);
   const [showRunner, setShowRunner] = useState(false);
+  const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [completing, setCompleting] = useState(false);
 
   useEffect(() => {
@@ -290,6 +292,19 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
                     ))}
                   </div>
                 </div>
+                {activeSnippet?.code && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await copyText(activeSnippet.code);
+                      setCopiedSnippet(true);
+                      setTimeout(() => setCopiedSnippet(false), 1500);
+                    }}
+                    className="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[10px] font-mono-code transition"
+                  >
+                    {copiedSnippet ? "Copied!" : "Copy"}
+                  </button>
+                )}
                 {activeSnippet && isRunnableLanguage(activeSnippet.language) && (
                   <button
                     type="button"
