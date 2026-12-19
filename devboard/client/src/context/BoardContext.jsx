@@ -136,7 +136,9 @@ export const BoardProvider = ({ children }) => {
       const { data } = await axios.get("/api/v1/sprints/active", authHeaders());
       setActiveSprint(data);
     } catch (err) {
-      console.error("fetchActiveSprint failed:", err);
+      if (err.response?.status !== 401) {
+        console.error("fetchActiveSprint failed:", err);
+      }
       setActiveSprint(null);
     }
   };

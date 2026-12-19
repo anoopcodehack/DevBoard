@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useGithubStars } from "../hooks/useGithubStars";
 import InteractivePlayground from "../components/Home/InteractivePlayground";
+import { HOME_LANGUAGES, HOME_TRANSLATIONS } from "../utils/homeTranslations";
 import {
   GithubIcon,
   ArrowUpRightIcon,
@@ -16,6 +17,24 @@ const Home = () => {
   const navigate = useNavigate();
   const { stars, loading: starsLoading } = useGithubStars();
   const [heroGlow, setHeroGlow] = useState({ x: 75, y: 30, active: false });
+  const [lang, setLang] = useState(() => {
+    try {
+      const saved = localStorage.getItem("devboard_home_lang");
+      return saved && HOME_TRANSLATIONS[saved] ? saved : "en";
+    } catch {
+      return "en";
+    }
+  });
+  const t = HOME_TRANSLATIONS[lang] || HOME_TRANSLATIONS.en;
+
+  const handleLanguageChange = (nextLang) => {
+    setLang(nextLang);
+    try {
+      localStorage.setItem("devboard_home_lang", nextLang);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   useEffect(() => {
     document.title = "DevBoard — Developer Kanban & Workspaces";
@@ -36,12 +55,12 @@ const Home = () => {
               <span className="w-2 sm:w-2.5 h-3.5 sm:h-4 bg-black inline-block group-hover:scale-105 transition-transform" />
             </Link>
 
-            <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-600">
+            <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-zinc-600 whitespace-nowrap">
               <a href="#features" className="hover:text-black transition">
-                Features
+                {t.nav.features}
               </a>
               <Link to="/login" className="hover:text-black transition">
-                Sign In
+                {t.nav.signIn}
               </Link>
               <a
                 href="https://github.com/anoopcodehack/DevBoard"
@@ -49,12 +68,26 @@ const Home = () => {
                 rel="noopener noreferrer"
                 className="hover:text-black transition"
               >
-                GitHub
+                {t.nav.github}
               </a>
             </nav>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <select
+              value={lang}
+              onChange={(e) => handleLanguageChange(e.target.value)}
+              aria-label="Select landing page language"
+              title="Change landing page language"
+              className="btn-tactile max-w-[118px] sm:max-w-none px-2.5 py-1.5 rounded-full text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 focus:outline-none focus:border-zinc-900 cursor-pointer"
+            >
+              {HOME_LANGUAGES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+
             <a
               href="https://github.com/anoopcodehack/DevBoard"
               target="_blank"
@@ -66,7 +99,7 @@ const Home = () => {
               {!starsLoading && stars !== null && (
                 <span className="font-semibold">{stars}</span>
               )}
-              <span>Star</span>
+              <span>{t.nav.star}</span>
             </a>
 
             <button
@@ -74,7 +107,7 @@ const Home = () => {
               onClick={() => navigate("/login")}
               className="btn-tactile px-3 sm:px-4 py-1.5 rounded-full text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 whitespace-nowrap"
             >
-              Sign In
+              {t.nav.signIn}
             </button>
 
             <button
@@ -82,7 +115,7 @@ const Home = () => {
               onClick={() => navigate("/login?mode=signup")}
               className="btn-tactile px-3 sm:px-4 py-1.5 rounded-full text-xs font-medium text-white bg-black hover:bg-zinc-800 border border-black shadow-xs hover:shadow-md whitespace-nowrap"
             >
-              Get Started
+              {t.nav.getStarted}
             </button>
           </div>
         </div>
@@ -117,22 +150,19 @@ const Home = () => {
               href="#features"
               className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium text-zinc-800 bg-white/80 hover:bg-white backdrop-blur-md border border-white/80 shadow-xs transition"
             >
-              <span>
-                Open-source MERN Kanban with Code Snippets, GitHub Sync & Pomodoro
-              </span>
+              <span>{t.hero.pill}</span>
               <ArrowUpRightIcon className="w-3.5 h-3.5 text-zinc-600" />
             </a>
           </div>
 
           <h1 className="relative z-10 text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight text-zinc-950 leading-[1.08] mb-6 max-w-3xl">
-            Ship code,
+            {t.hero.titleLine1}
             <br />
-            not status meetings.
+            {t.hero.titleLine2}
           </h1>
 
           <p className="relative z-10 text-base sm:text-lg md:text-xl text-zinc-800/90 font-normal leading-relaxed max-w-xl mb-10">
-            Track tasks, attach syntax-highlighted snippets, import GitHub issues,
-            and stay in flow with a built-in Pomodoro timer.
+            {t.hero.subtitle}
           </p>
 
           <div className="relative z-10 flex flex-wrap items-center gap-3">
@@ -142,7 +172,7 @@ const Home = () => {
               className="btn-tactile inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-medium text-white bg-black hover:bg-zinc-800 shadow-md shadow-black/20 hover:shadow-lg hover:shadow-black/25"
             >
               <TerminalIcon className="w-4 h-4" />
-              <span>Create Free Account →</span>
+              <span>{t.hero.primaryCta}</span>
             </button>
 
             <button
@@ -150,14 +180,14 @@ const Home = () => {
               onClick={() => navigate("/login")}
               className="btn-tactile px-6 py-3 rounded-full text-sm font-medium text-zinc-900 bg-white hover:bg-zinc-50 border border-white/80 shadow-sm hover:shadow-md"
             >
-              Sign In
+              {t.hero.signInCta}
             </button>
 
             <a
               href="#playground"
               className="btn-tactile px-5 py-3 rounded-full text-sm font-medium text-zinc-800 bg-white/75 hover:bg-white border border-white/80"
             >
-              Try Live Demo ↓
+              {t.hero.demoCta}
             </a>
           </div>
         </div>
@@ -169,13 +199,13 @@ const Home = () => {
         <section id="features" className="mt-16 sm:mt-24">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs font-mono-code uppercase tracking-wider text-blue-600 font-semibold bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-full">
-              Built Specifically For Engineers
+              {t.section.badge}
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 mt-4">
-              Everything developers need to stay in flow
+              {t.section.heading}
             </h2>
             <p className="text-sm text-zinc-500 mt-2">
-              Run snippets inside cards, convert stack traces into bug cards, auto-move tasks from Git commits, and scan codebases for TODOs.
+              {t.section.subheading}
             </p>
           </div>
 
@@ -185,49 +215,38 @@ const Home = () => {
                 icon: CodeIcon,
                 iconClasses: "bg-purple-500/15 border-purple-500/30 text-purple-300",
                 hoverBorder: "hover:border-purple-500/50",
-                title: "Live Sandboxed Snippet Runner",
-                desc: "Attach JS, HTML, CSS, TS, Python, or SQL snippets and execute web/JS code safely inside an isolated sandbox iframe.",
               },
               {
                 icon: TerminalIcon,
                 iconClasses: "bg-rose-500/15 border-rose-500/30 text-rose-300",
                 hoverBorder: "hover:border-rose-500/50",
-                title: "Stack Trace → Instant Bug Card",
-                desc: "Paste any Node, React, or Python error log to auto-extract the error headline, file:line location, priority, and debugging subtasks.",
               },
               {
                 icon: GithubIcon,
                 iconClasses: "bg-emerald-500/15 border-emerald-500/30 text-emerald-300",
                 hoverBorder: "hover:border-emerald-500/50",
-                title: "Zero-Click Git & PR Sync",
-                desc: "Commits with wip #DB-xxxx or fixes #DB-xxxx and GitHub pull requests advance cards automatically in real time.",
               },
               {
                 icon: TargetIcon,
                 iconClasses: "bg-blue-500/15 border-blue-500/30 text-blue-300",
                 hoverBorder: "hover:border-blue-500/50",
-                title: "Subtasks & Start Flow Mode",
-                desc: "Focus on one card at a time with checklists, a dedicated Pomodoro timer, and automatic Daily Standup session logs.",
               },
               {
                 icon: LayersIcon,
                 iconClasses: "bg-zinc-800 border-zinc-700 text-zinc-200",
                 hoverBorder: "hover:border-zinc-600",
-                title: "CLI // TODO: Scanner",
-                desc: "Generate a personal API token and scan ./src from your terminal to turn // TODO and // FIXME comments into tasks.",
               },
               {
                 icon: TimerIcon,
                 iconClasses: "bg-amber-500/15 border-amber-500/30 text-amber-300",
                 hoverBorder: "hover:border-amber-500/50",
-                title: "Pomodoro, XP & Analytics",
-                desc: "Track completion velocity heatmaps, sprint burndown, resolution cycle time, and export standups or PDFs in one click.",
               },
-            ].map((item) => {
+            ].map((item, idx) => {
               const Icon = item.icon;
+              const copy = t.features[idx];
               return (
                 <div
-                  key={item.title}
+                  key={idx}
                   className={`group p-6 rounded-2xl bg-black text-white border border-zinc-800 ${item.hoverBorder} shadow-lg shadow-black/15 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/25`}
                 >
                   <div
@@ -236,10 +255,10 @@ const Home = () => {
                     <Icon className="w-5 h-5" />
                   </div>
                   <h3 className="font-semibold text-base text-white mb-1.5">
-                    {item.title}
+                    {copy.title}
                   </h3>
                   <p className="text-xs text-zinc-400 leading-relaxed">
-                    {item.desc}
+                    {copy.desc}
                   </p>
                 </div>
               );
@@ -249,10 +268,7 @@ const Home = () => {
       </main>
 
       <footer className="border-t border-zinc-800 bg-black py-8 px-6 text-center text-xs text-zinc-300 font-mono-code">
-          <span>
-          DevBoard · Open source Kanban for developers with code snippets, GitHub
-          sync &amp; Pomodoro timer
-          </span>
+          <span>{t.footer.tagline}</span>
 
           <div className="flex items-center justify-center gap-4 mt-3 text-zinc-400">
             <a
@@ -261,7 +277,7 @@ const Home = () => {
             rel="noopener noreferrer"
             className="hover:text-white transition"
             >
-            GitHub
+            {t.nav.github}
             </a>
 
             <a
@@ -270,7 +286,7 @@ const Home = () => {
             rel="noopener noreferrer"
             className="hover:text-white transition"
             >
-            Issues
+            {t.footer.issues}
             </a>
           </div>
       </footer>
