@@ -197,6 +197,10 @@ const CommandPalette = ({ open, onClose, actions, tasks, onSelectTask }) => {
             </React.Fragment>
           ))}
         </ul>
+        <div className="px-4 py-2 border-t border-zinc-200 bg-zinc-50 flex items-center justify-between text-[10px] font-mono-code text-zinc-500">
+          <span>↑↓ Navigate · Enter Select</span>
+          <span>Esc Close</span>
+        </div>
       </div>
     </div>
   );
