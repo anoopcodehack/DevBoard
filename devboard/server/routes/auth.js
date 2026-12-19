@@ -8,9 +8,7 @@ const { seedStarterTasks } = require("../utils/seedStarterTasks");
 
 const oauthOneTimeCodes = new Map();
 
-const getGithubOAuthConfig = (req) => {
-  const clientId = process.env.GITHUB_CLIENT_ID?.trim();
-  const clientSecret = process.env.GITHUB_CLIENT_SECRET?.trim();
+const getOAuthUrls = (req) => {
   const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
   const host = req.headers["x-forwarded-host"] || req.get("host") || "localhost:5000";
   const backendBase =
@@ -20,7 +18,37 @@ const getGithubOAuthConfig = (req) => {
       .split(",")[0]
       .trim()
       .replace(/\/+$/, "") || "http://localhost:5173";
-  return { clientId, clientSecret, backendBase, defaultFrontend };
+  return { backendBase, defaultFrontend };
+};
+
+const getGithubOAuthConfig = (req) => ({
+  clientId: process.env.GITHUB_CLIENT_ID?.trim(),
+  clientSecret: process.env.GITHUB_CLIENT_SECRET?.trim(),
+  ...getOAuthUrls(req),
+});
+
+const getGoogleOAuthConfig = (req) => ({
+  clientId: process.env.GOOGLE_CLIENT_ID?.trim(),
+  clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim(),
+  ...getOAuthUrls(req),
+});
+
+const issueOAuthRedirect = (res, defaultFrontend, user) => {
+  // One-time exchange code prevents JWT exposure in browser URL / Referer logs
+  const oneTimeCode = crypto.randomBytes(24).toString("hex");
+  oauthOneTimeCodes.set(oneTimeCode, {
+    payload: {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      githubUsername: user.githubUsername,
+      avatar: user.avatar,
+      token: generateToken(user._id, user.tokenVersion),
+    },
+    expiresAt: Date.now() + 2 * 60 * 1000,
+  });
+
+  return res.redirect(`${defaultFrontend}/login?oauth_code=${oneTimeCode}`);
 };
 
 const signOAuthState = (payload) => {
@@ -112,10 +140,123 @@ router.post("/login", async (req, res) => {
   }
 });
 
+// GET /api/auth/oauth/status — tell Login page which OAuth providers are configured
+router.get("/oauth/status", (req, res) => {
+  const github = getGithubOAuthConfig(req);
+  const google = getGoogleOAuthConfig(req);
+  res.json({
+    github: Boolean(github.clientId && github.clientSecret),
+    google: Boolean(google.clientId && google.clientSecret),
+  });
+});
+
 // GET /api/auth/github/status — tell Login page whether GitHub OAuth is configured
 router.get("/github/status", (req, res) => {
   const { clientId, clientSecret } = getGithubOAuthConfig(req);
   res.json({ configured: Boolean(clientId && clientSecret) });
+});
+
+// GET /api/auth/google/status — tell Login page whether Google OAuth is configured
+router.get("/google/status", (req, res) => {
+  const { clientId, clientSecret } = getGoogleOAuthConfig(req);
+  res.json({ configured: Boolean(clientId && clientSecret) });
+});
+
+// GET /api/auth/google — start Google OAuth flow
+router.get("/google", (req, res) => {
+  const { clientId, clientSecret, backendBase, defaultFrontend } =
+    getGoogleOAuthConfig(req);
+  if (!clientId || !clientSecret) {
+    return res.redirect(`${defaultFrontend}/login?oauth_error=google_not_configured`);
+  }
+
+  const state = signOAuthState({ ts: Date.now(), provider: "google" });
+  const redirectUri = `${backendBase}/api/v1/auth/google/callback`;
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    scope: "openid email profile",
+    access_type: "online",
+    prompt: "select_account",
+    state,
+  });
+  return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+});
+
+// GET /api/auth/google/callback — exchange code & issue short-lived one-time code
+router.get("/google/callback", async (req, res) => {
+  const { clientId, clientSecret, backendBase, defaultFrontend } =
+    getGoogleOAuthConfig(req);
+  const { code, state } = req.query;
+
+  if (!clientId || !clientSecret) {
+    return res.redirect(`${defaultFrontend}/login?oauth_error=google_not_configured`);
+  }
+  const parsedState = verifyOAuthState(String(state || ""));
+  if (!code || !parsedState || parsedState.provider !== "google") {
+    return res.redirect(`${defaultFrontend}/login?oauth_error=invalid_state`);
+  }
+
+  try {
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        code: String(code),
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: `${backendBase}/api/v1/auth/google/callback`,
+        grant_type: "authorization_code",
+      }),
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) {
+      return res.redirect(`${defaultFrontend}/login?oauth_error=oauth_denied`);
+    }
+
+    const profileRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const profile = await profileRes.json();
+    if (!profile?.sub || !profile?.email) {
+      return res.redirect(`${defaultFrontend}/login?oauth_error=profile_failed`);
+    }
+
+    const normalizedEmail = normalizeEmail(profile.email);
+    const googleIdStr = String(profile.sub);
+    let user = await User.findOne({
+      $or: [{ googleId: googleIdStr }, { email: normalizedEmail }],
+    });
+
+    if (!user) {
+      user = await User.create({
+        name: profile.name || normalizedEmail.split("@")[0] || "DevBoard Developer",
+        email: normalizedEmail,
+        googleId: googleIdStr,
+        avatar: profile.picture || "",
+      });
+      await seedStarterTasks(user._id);
+    } else {
+      let dirty = false;
+      if (!user.googleId) {
+        user.googleId = googleIdStr;
+        dirty = true;
+      }
+      if (!user.avatar && profile.picture) {
+        user.avatar = profile.picture;
+        dirty = true;
+      }
+      if (dirty) await user.save();
+    }
+
+    return issueOAuthRedirect(res, defaultFrontend, user);
+  } catch (err) {
+    console.error("Google OAuth callback error:", err.message);
+    return res.redirect(`${defaultFrontend}/login?oauth_error=server_error`);
+  }
 });
 
 // GET /api/auth/github — start GitHub OAuth flow
@@ -225,38 +366,27 @@ router.get("/github/callback", async (req, res) => {
       if (dirty) await user.save();
     }
 
-    // One-time exchange code prevents JWT exposure in browser URL / Referer logs
-    const oneTimeCode = crypto.randomBytes(24).toString("hex");
-    oauthOneTimeCodes.set(oneTimeCode, {
-      payload: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        githubUsername: user.githubUsername,
-        avatar: user.avatar,
-        token: generateToken(user._id, user.tokenVersion),
-      },
-      expiresAt: Date.now() + 2 * 60 * 1000,
-    });
-
-    return res.redirect(`${defaultFrontend}/login?oauth_code=${oneTimeCode}`);
+    return issueOAuthRedirect(res, defaultFrontend, user);
   } catch (err) {
     console.error("GitHub OAuth callback error:", err.message);
     return res.redirect(`${defaultFrontend}/login?oauth_error=server_error`);
   }
 });
 
-// POST /api/auth/github/exchange — trade short-lived oauth_code for session payload
-router.post("/github/exchange", (req, res) => {
+// POST /api/auth/oauth/exchange (and /github/exchange alias) — trade short-lived oauth_code for session payload
+const handleOAuthExchange = (req, res) => {
   const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
   const record = oauthOneTimeCodes.get(code);
   if (!record || record.expiresAt < Date.now()) {
     oauthOneTimeCodes.delete(code);
-    return res.status(400).json({ message: "Invalid or expired GitHub sign-in code" });
+    return res.status(400).json({ message: "Invalid or expired sign-in code" });
   }
   oauthOneTimeCodes.delete(code);
   return res.json(record.payload);
-});
+};
+
+router.post("/oauth/exchange", handleOAuthExchange);
+router.post("/github/exchange", handleOAuthExchange);
 
 // GET /api/auth/me — get current user profile
 router.get("/me", protect, async (req, res) => {

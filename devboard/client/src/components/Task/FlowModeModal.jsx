@@ -159,8 +159,8 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
         {/* Body */}
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
           <div>
-            <h2 className="text-lg font-bold text-zinc-950 tracking-tight">
-              {task.title}
+            <h2 className="text-lg font-bold text-zinc-950 tracking-tight flex flex-wrap items-center gap-2">
+              <span>{task.title}</span>
               {task.priority && (
                 <span className="px-2 py-0.5 rounded text-[10px] font-mono-code uppercase bg-zinc-100 border border-zinc-200 text-zinc-700">
                   {task.priority}

@@ -6,6 +6,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
+import axios from "axios";
 import { toast } from "react-toastify";
 import { useBoard } from "../../context/BoardContext";
 import { timeAgo } from "../../utils/timeAgo";
@@ -503,34 +504,30 @@ const TaskModal = ({
       return;
     }
 
+    const token = user?.token || user?.jwt;
     setIsGenerating(true);
     setAiError("");
 
     try {
-      const res = await fetch("/api/v1/ai/generate-description", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ title: form.title }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        const msg =
-          typeof data?.error === "string"
-            ? data.error
-            : data?.error?.message || data?.message;
-        throw new Error(msg || "Failed to generate description.");
-      }
+      const { data } = await axios.post(
+        "/api/v1/ai/generate-description",
+        { title: form.title },
+        token && token !== "mock-token"
+          ? { headers: { Authorization: `Bearer ${token}` } }
+          : undefined
+      );
 
       setForm((prev) => ({
         ...prev,
         description: data.description,
       }));
     } catch (err) {
-      setAiError(err.message || "Error generating AI description.");
+      const apiErr = err.response?.data;
+      const msg =
+        typeof apiErr?.error === "string"
+          ? apiErr.error
+          : apiErr?.error?.message || apiErr?.message;
+      setAiError(msg || err.message || "Error generating AI description.");
     } finally {
       setIsGenerating(false);
     }
@@ -545,33 +542,30 @@ const TaskModal = ({
     setComplexityError("");
 
     try {
-      const res = await fetch("/api/v1/ai/complexity", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
+      const { data } = await axios.post(
+        "/api/v1/ai/complexity",
+        {
           title: form.title,
           description: form.description,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        const msg =
-          typeof data?.error === "string"
-            ? data.error
-            : data?.error?.message || data?.message;
-        throw new Error(msg || "Failed to analyze task complexity.");
-      }
+        },
+        token && token !== "mock-token"
+          ? { headers: { Authorization: `Bearer ${token}` } }
+          : undefined
+      );
 
       if (requestId === complexityRequestId.current) {
         setComplexity(data);
       }
     } catch (err) {
       if (requestId === complexityRequestId.current) {
-        setComplexityError(err.message || "Could not analyze task complexity.");
+        const apiErr = err.response?.data;
+        const msg =
+          typeof apiErr?.error === "string"
+            ? apiErr.error
+            : apiErr?.error?.message || apiErr?.message;
+        setComplexityError(
+          msg || err.message || "Could not analyze task complexity."
+        );
       }
     } finally {
       setIsAnalyzing(false);

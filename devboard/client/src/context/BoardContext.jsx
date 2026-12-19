@@ -176,6 +176,15 @@ export const BoardProvider = ({ children }) => {
   const authKey = user?.token || "";
 
   useEffect(() => {
+    const token = user?.token || user?.jwt;
+    if (token && token !== "mock-token") {
+      axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+    } else {
+      delete axios.defaults.headers.common["Authorization"];
+    }
+  }, [authKey, user?.jwt]);
+
+  useEffect(() => {
     if (user && user.token !== "mock-token") {
       fetchTasks();
       fetchActiveSprint();

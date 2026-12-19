@@ -8,12 +8,13 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: function () {
-        return !this.githubId;
+        return !this.githubId && !this.googleId;
       },
       minlength: 6,
     },
     avatar: { type: String, default: "" },
     githubId: { type: String, default: "", index: true },
+    googleId: { type: String, default: "", index: true },
     githubUsername: { type: String, default: "" },
     tokenVersion: { type: Number, default: 0 },
     webhookUrl: { type: String, default: "" },

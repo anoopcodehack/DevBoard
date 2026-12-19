@@ -260,6 +260,28 @@ const Dashboard = () => {
   } = useBoard();
   const { stars, loading: starsLoading } = useGithubStars();
   const [shareToken, setShareToken] = useState(null);
+  const [shareLoading, setShareLoading] = useState(false);
+
+  useEffect(() => {
+    if (!user?.token || user.token === "mock-token") {
+      setShareToken(null);
+      return;
+    }
+    let cancelled = false;
+    axios
+      .get("/api/v1/share/status", {
+        headers: { Authorization: `Bearer ${user.token}` },
+      })
+      .then(({ data }) => {
+        if (!cancelled && data?.token) {
+          setShareToken(`${window.location.origin}/share/board/${data.token}`);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.token]);
   const gamification = useXP();
 
   const calculateDebtScore = () => {
@@ -1567,45 +1589,43 @@ ${stuck
   };
 
   const enableSharing = async () => {
+    if (!user?.token || user.token === "mock-token") {
+      toast.info("Sign in to share your live board.");
+      return;
+    }
+    setShareLoading(true);
+    try {
+      const { data } = await axios.post("/api/v1/share/enable", {}, webhookHeaders);
+      const shareUrl = data?.token
+        ? `${window.location.origin}/share/board/${data.token}`
+        : data?.url;
+      if (!shareUrl) throw new Error("Share link unavailable");
+      setShareToken(shareUrl);
+
       try {
-        const res = await fetch('/api/share/enable', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${user.token}` },
-        });
-
-        const data = await res.json();
-        setShareToken(data.url);
-
-        // Copy to clipboard and show toast
-        try {
-          await navigator.clipboard.writeText(data.url);
-          toast('Link copied to clipboard!', {
-            position: 'bottom-right',
-            autoClose: 3000,
-            theme: 'light',
-          });
-        } catch (err) {
-          console.error('Failed to copy to clipboard', err);
-          toast('Link not copied!', {
-            position: 'bottom-right',
-            autoClose: 3000,
-            theme: 'light',
-          });
-        }
-      } catch (err) {
-        console.error('Failed to enable sharing', err);
+        await navigator.clipboard?.writeText(shareUrl);
+        toast.success("Read-only board link copied to clipboard!");
+      } catch {
+        toast.info("Board sharing enabled — use the Copy button in the navbar.");
       }
-    };
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to enable board sharing");
+    } finally {
+      setShareLoading(false);
+    }
+  };
 
   const disableSharing = async () => {
+    if (!user?.token || user.token === "mock-token") return;
+    setShareLoading(true);
     try {
-      await fetch('/api/share/disable', {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${user.token}` },
-      });
+      await axios.delete("/api/v1/share/disable", webhookHeaders);
       setShareToken(null);
+      toast.info("Public board sharing turned off");
     } catch (err) {
-      console.error('Failed to disable sharing', err);
+      toast.error(err.response?.data?.message || "Failed to disable board sharing");
+    } finally {
+      setShareLoading(false);
     }
   };
 
@@ -2306,31 +2326,56 @@ ${stuck
             </button>
           </div>
 
-          {/*Viewonly Sharable link button */}
+          {/* View-only Shareable Board Link */}
           {shareToken ? (
-            <div className="alert alert-success">
+            <div className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-mono-code overflow-hidden">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard?.writeText(shareToken);
+                    toast.success("Copied view-only board link");
+                  } catch {
+                    toast.info(shareToken);
+                  }
+                }}
+                title={`Copy shared board URL (${shareToken})`}
+                className="px-2.5 py-1 hover:bg-emerald-100 transition inline-flex items-center gap-1"
+              >
+                <CopyIcon className="w-3 h-3" />
+                <span>Shared</span>
+              </button>
+              <a
+                href={shareToken}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open public board view"
+                className="px-1.5 py-1 border-l border-emerald-200 hover:bg-emerald-100 transition"
+              >
+                <ExternalLinkIcon className="w-3 h-3" />
+              </a>
               <button
                 type="button"
                 onClick={disableSharing}
-                title="get a sharable viewonly link"
-                className="p-1.5 rounded-lg border border-zinc-200 text-zinc-600 hover:text-black hover:bg-zinc-100 transition"
-                >
-                Disable sharing
+                disabled={shareLoading}
+                title="Disable public board sharing"
+                aria-label="Disable public board sharing"
+                className="px-1.5 py-1 border-l border-emerald-200 text-rose-600 hover:bg-rose-50 transition disabled:opacity-50"
+              >
+                <XIcon className="w-3 h-3" />
               </button>
             </div>
-            ) : (
-                <button
-                  type="button"
-                  onClick={enableSharing}
-                  title="get a sharable viewonly link"
-                  className="p-1.5 rounded-lg border border-zinc-200 text-zinc-600 hover:text-black hover:bg-zinc-100 transition"
-                >
-                  Enable sharing
-                </button>
-            )
-          }
-          {shareToken && <span>Share URL: <code className="font-mono">{shareToken}</code></span>
-}
+          ) : (
+            <button
+              type="button"
+              onClick={enableSharing}
+              disabled={shareLoading}
+              title="Share read-only board link"
+              className="btn-tactile px-2.5 py-1.5 rounded-lg border border-zinc-200 text-xs font-mono-code text-zinc-700 hover:text-black hover:bg-zinc-100 transition disabled:opacity-50 whitespace-nowrap"
+            >
+              {shareLoading ? "Sharing..." : "Share Board"}
+            </button>
+          )}
 
         </div>
       </header>

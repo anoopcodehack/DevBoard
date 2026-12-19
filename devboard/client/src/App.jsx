@@ -29,7 +29,7 @@ const AppRoutes = () => (
     <Route path="/login" element={<Login />} />
     <Route path="/" element={<RootRoute />} />
     <Route path="/analytics" element={<PrivateRoute><Analytics /></PrivateRoute>}/>
-    <Route path="/share/:token" element={<SharedBoard />} />
+    <Route path="/share/board/:token" element={<SharedBoard />} />
     <Route path="/task/:id" element={<PrivateRoute><TaskPage /></PrivateRoute>} />
     <Route path="/share/:shareId" element={<SharedTaskPage />} />
     <Route path="*" element={<NotFound />} />

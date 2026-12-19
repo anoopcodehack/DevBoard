@@ -2,14 +2,15 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useBoard } from "../context/BoardContext";
-import { CheckIcon, GithubIcon, XIcon } from "../components/common/Icons";
+import { CheckIcon, GithubIcon, GoogleIcon, XIcon } from "../components/common/Icons";
 
 const OAUTH_ERRORS = {
   github_not_configured: "GitHub Sign-In is not configured on this server yet.",
-  invalid_state: "GitHub Sign-In session expired. Please try again.",
-  oauth_denied: "GitHub authorization was cancelled.",
-  profile_failed: "Could not read your GitHub profile.",
-  server_error: "GitHub Sign-In failed on the server. Please try again.",
+  google_not_configured: "Google Sign-In is not configured on this server yet.",
+  invalid_state: "Sign-in session expired. Please try again.",
+  oauth_denied: "OAuth authorization was cancelled.",
+  profile_failed: "Could not read your account profile.",
+  server_error: "Social sign-in failed on the server. Please try again.",
 };
 
 const Login = () => {
@@ -31,8 +32,9 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [slowServer, setSlowServer] = useState(false);
   const [githubOAuthEnabled, setGithubOAuthEnabled] = useState(false);
+  const [googleOAuthEnabled, setGoogleOAuthEnabled] = useState(null);
   const [show, setShow] = useState(false);
-const [capsLock, setCapsLock] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   useEffect(() => {
     document.title = isRegister
       ? "Create Account — DevBoard"
@@ -42,12 +44,24 @@ const [capsLock, setCapsLock] = useState(false);
   useEffect(() => {
     const apiBase = import.meta.env.VITE_API_URL?.trim()?.replace(/\/+$/, "") || "";
     fetch(`${apiBase}/api/v1/health`).catch(() => {});
-    fetch(`${apiBase}/api/v1/auth/github/status`)
+    fetch(`${apiBase}/api/v1/auth/oauth/status`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (data?.configured) setGithubOAuthEnabled(true);
+        if (data && typeof data === "object") {
+          setGithubOAuthEnabled(Boolean(data.github));
+          setGoogleOAuthEnabled(Boolean(data.google));
+          return;
+        }
+        return fetch(`${apiBase}/api/v1/auth/github/status`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((gh) => {
+            if (gh?.configured) setGithubOAuthEnabled(true);
+            setGoogleOAuthEnabled(false);
+          });
       })
-      .catch(() => {});
+      .catch(() => {
+        setGoogleOAuthEnabled(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -88,7 +102,7 @@ const [capsLock, setCapsLock] = useState(false);
   useEffect(() => {
     const oauthErr = searchParams.get("oauth_error");
     if (oauthErr) {
-      setError(OAUTH_ERRORS[oauthErr] || "GitHub sign-in failed.");
+      setError(OAUTH_ERRORS[oauthErr] || "Sign-in failed. Please try again.");
       return;
     }
 
@@ -98,7 +112,7 @@ const [capsLock, setCapsLock] = useState(false);
     let cancelled = false;
     setLoading(true);
     axios
-      .post("/api/v1/auth/github/exchange", { code: oauthCode })
+      .post("/api/v1/auth/oauth/exchange", { code: oauthCode })
       .then(async ({ data }) => {
         if (cancelled) return;
         await finishAuth(data);
@@ -106,7 +120,7 @@ const [capsLock, setCapsLock] = useState(false);
       .catch((err) => {
         if (cancelled) return;
         setError(
-          err.response?.data?.message || "GitHub sign-in code expired. Try again."
+          err.response?.data?.message || "Sign-in code expired. Try again."
         );
       })
       .finally(() => {
@@ -121,6 +135,17 @@ const [capsLock, setCapsLock] = useState(false);
   const handleGithubLogin = () => {
     const apiBase = import.meta.env.VITE_API_URL?.trim()?.replace(/\/+$/, "") || "";
     window.location.assign(`${apiBase}/api/v1/auth/github`);
+  };
+
+  const handleGoogleLogin = () => {
+    if (googleOAuthEnabled === false) {
+      setError(
+        "Google Sign-In is not configured on the server yet (add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET)."
+      );
+      return;
+    }
+    const apiBase = import.meta.env.VITE_API_URL?.trim()?.replace(/\/+$/, "") || "";
+    window.location.assign(`${apiBase}/api/v1/auth/google`);
   };
 
   useEffect(() => {
@@ -302,8 +327,18 @@ const [capsLock, setCapsLock] = useState(false);
             </div>
           )}
 
-          {githubOAuthEnabled && (
-            <div className="mb-4 space-y-3">
+          <div className="mb-4 space-y-2.5">
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={loading}
+              className="btn-tactile w-full py-2.5 px-4 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-900 text-xs font-medium flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
+            >
+              <GoogleIcon className="w-4 h-4" />
+              <span>Continue with Google</span>
+            </button>
+
+            {githubOAuthEnabled && (
               <button
                 type="button"
                 onClick={handleGithubLogin}
@@ -313,13 +348,14 @@ const [capsLock, setCapsLock] = useState(false);
                 <GithubIcon className="w-4 h-4" />
                 <span>Continue with GitHub</span>
               </button>
-              <div className="flex items-center gap-3 text-[10px] font-mono-code uppercase tracking-wider text-zinc-400">
-                <div className="flex-1 h-px bg-zinc-200" />
-                <span>or email</span>
-                <div className="flex-1 h-px bg-zinc-200" />
-              </div>
+            )}
+
+            <div className="flex items-center gap-3 pt-0.5 text-[10px] font-mono-code uppercase tracking-wider text-zinc-400">
+              <div className="flex-1 h-px bg-zinc-200" />
+              <span>or email</span>
+              <div className="flex-1 h-px bg-zinc-200" />
             </div>
-          )}
+          </div>
 
           <form
             onSubmit={handleSubmit}
