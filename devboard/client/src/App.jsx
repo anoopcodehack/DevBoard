@@ -12,6 +12,7 @@ import SharedTaskPage from "./pages/SharedTaskPage";
 import Analytics from "./pages/Analytics";
 import OfflineBanner from "./components/common/OfflineBanner";
 import IntroLoader from "./components/common/IntroLoader";
+import SharedBoard from "./pages/SharedBoard";
 
 const PrivateRoute = ({ children }) => {
   const { user } = useBoard();
@@ -28,6 +29,7 @@ const AppRoutes = () => (
     <Route path="/login" element={<Login />} />
     <Route path="/" element={<RootRoute />} />
     <Route path="/analytics" element={<PrivateRoute><Analytics /></PrivateRoute>}/>
+    <Route path="/share/:token" element={<SharedBoard />} />
     <Route path="/task/:id" element={<PrivateRoute><TaskPage /></PrivateRoute>} />
     <Route path="/share/:shareId" element={<SharedTaskPage />} />
     <Route path="*" element={<NotFound />} />

@@ -115,6 +115,7 @@ app.use(`${API_VERSION}/tasks`, require("./routes/tasks"));
 app.use(`${API_VERSION}/sprints`, require("./routes/sprints"));
 app.use(`${API_VERSION}/github`, require("./routes/github"));
 app.use(`${API_VERSION}/ai`, require("./routes/ai"));
+app.use(`${API_VERSION}/share`, require("./routes/share"));
 
 // Backward compatibility aliases
 app.use("/api/auth", require("./routes/auth"));
@@ -122,6 +123,7 @@ app.use("/api/tasks", require("./routes/tasks"));
 app.use("/api/sprints", require("./routes/sprints"));
 app.use("/api/github", require("./routes/github"));
 app.use("/api/ai", require("./routes/ai"));
+app.use("/api/share", require("./routes/share"));
 
 // Health check — no auth required
 app.get(`${API_VERSION}/health`, (req, res) => {
