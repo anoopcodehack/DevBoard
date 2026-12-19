@@ -491,20 +491,50 @@ router.post("/standup-webhook", protect, async (req, res) => {
   }
 });
 
-// PUT /api/auth/profile — update your own profile fields (webhookUrl powers outgoing webhooks)
+// PUT /api/auth/profile — update your own profile fields (identity, academic/dev links & webhookUrl)
 router.put("/profile", protect, async (req, res) => {
   try {
-    const { name, githubUsername, avatar, webhookUrl } = req.body;
+    const {
+      name,
+      githubUsername,
+      avatar,
+      webhookUrl,
+      headline,
+      bio,
+      college,
+      branch,
+      graduationYear,
+      skills,
+      leetcodeUsername,
+      linkedinUrl,
+      portfolioUrl,
+    } = req.body;
     const user = await User.findById(req.user._id).select("-password -apiTokenHash");
     if (!user) return res.status(404).json({ message: "User not found" });
     if (typeof name === "string" && name.trim()) user.name = name.trim();
     if (typeof githubUsername === "string") user.githubUsername = githubUsername.trim();
     if (typeof avatar === "string") user.avatar = avatar;
     if (typeof webhookUrl === "string") user.webhookUrl = webhookUrl.trim();
+    if (typeof headline === "string") user.headline = headline.trim().slice(0, 120);
+    if (typeof bio === "string") user.bio = bio.trim().slice(0, 320);
+    if (typeof college === "string") user.college = college.trim().slice(0, 120);
+    if (typeof branch === "string") user.branch = branch.trim().slice(0, 80);
+    if (typeof graduationYear === "string") user.graduationYear = graduationYear.trim().slice(0, 16);
+    if (typeof leetcodeUsername === "string") user.leetcodeUsername = leetcodeUsername.trim().slice(0, 80);
+    if (typeof linkedinUrl === "string") user.linkedinUrl = linkedinUrl.trim();
+    if (typeof portfolioUrl === "string") user.portfolioUrl = portfolioUrl.trim();
+    if (Array.isArray(skills)) {
+      user.skills = skills
+        .filter((s) => typeof s === "string")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .filter((s, idx, arr) => arr.indexOf(s) === idx)
+        .slice(0, 20);
+    }
     await user.save();
     res.json({ ...user.toObject() });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(400).json({ message: err.message });
   }
 });
 

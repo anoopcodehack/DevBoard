@@ -647,6 +647,31 @@ export const BoardProvider = ({ children }) => {
     });
   }, [allTasks, activeProjectId, searchQuery, activeTag]);
 
+  const installStarterPack = async (packId) => {
+    const { data } = await axios.post(
+      "/api/v1/tasks/starter-pack",
+      { packId },
+      authHeaders(),
+    );
+    if (data?.project?._id) {
+      setProjects((prev) =>
+        prev.some((p) => p._id === data.project._id) ? prev : [...prev, data.project],
+      );
+      setActiveProjectId(data.project._id);
+    }
+    if (Array.isArray(data?.tasks) && data.tasks.length > 0) {
+      setAllTasks((prev) => {
+        const next = [...prev];
+        for (const t of data.tasks) {
+          if (!next.some((x) => x._id === t._id)) next.push(t);
+        }
+        cacheTasksSnapshot(next);
+        return next;
+      });
+    }
+    return data;
+  };
+
   return (
     <BoardContext.Provider
       value={{
@@ -658,6 +683,7 @@ export const BoardProvider = ({ children }) => {
         createProject,
         joinProject,
         deleteProject,
+        installStarterPack,
         activeSprint,
         loading,
         user,

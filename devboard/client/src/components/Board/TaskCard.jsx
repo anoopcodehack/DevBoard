@@ -12,6 +12,7 @@ import { renderMentions } from "../../utils/mentions";
 import { isSessionUrl } from "../../utils/sessionUrl";
 import { buildAiPrompt } from "../../utils/buildAiPrompt";
 import { copyText } from "../../utils/copyText";
+import { formatDueCountdown } from "../../utils/studentUtils";
 import SnippetRunner, { isRunnableLanguage } from "../common/SnippetRunner";
 import {
   CodeIcon,
@@ -362,9 +363,24 @@ const TaskCard = ({
                 </span>
               )}
 
-              {isOverdue && (
-                <span className="text-[10px] font-mono-code text-rose-700 bg-rose-50 border border-rose-200 px-1 py-0.5 rounded font-medium">
-                  overdue
+              {dueDate && task.status !== "done" && (() => {
+                const countdown = formatDueCountdown(dueDate);
+                if (!countdown) return null;
+                const toneCls =
+                  countdown.tone === "overdue"
+                    ? "text-rose-700 bg-rose-50 border-rose-200"
+                    : countdown.tone === "urgent"
+                      ? "text-amber-800 bg-amber-50 border-amber-200"
+                      : "text-sky-700 bg-sky-50 border-sky-200";
+                return (
+                  <span className={`text-[10px] font-mono-code px-1.5 py-0.5 rounded border font-medium ${toneCls}`}>
+                    {countdown.label}
+                  </span>
+                );
+              })()}
+              {task.pattern && (
+                <span className="text-[10px] font-mono-code text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded">
+                  {task.pattern}
                 </span>
               )}
             </div>

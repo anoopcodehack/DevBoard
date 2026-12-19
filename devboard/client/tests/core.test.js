@@ -7,6 +7,13 @@ import { parseStackTrace } from "../src/utils/parseStackTrace.js";
 import { buildAiPrompt } from "../src/utils/buildAiPrompt.js";
 import { HOME_LANGUAGES, HOME_TRANSLATIONS } from "../src/utils/homeTranslations.js";
 import {
+  buildLabRecordHtml,
+  computeNextRevisionDate,
+  formatDueCountdown,
+  isDsaTask,
+  isRevisionDue,
+} from "../src/utils/studentUtils.js";
+import {
   enqueueMutation,
   flushOfflineQueue,
   readOfflineQueue,
@@ -110,4 +117,28 @@ test("homeTranslations covers all 6 languages completely", () => {
     assert.ok(t.hero.titleLine1);
     assert.equal(t.features.length, 6);
   }
+});
+
+test("studentUtils handles due countdowns, DSA revision scheduling, and escaped Lab PDF HTML", () => {
+  const now = new Date("2026-12-19T10:00:00Z");
+  assert.equal(formatDueCountdown("2026-12-18T10:00:00Z", now).tone, "overdue");
+  assert.equal(formatDueCountdown("2026-12-19T15:00:00Z", now).label, "Due in 5h");
+  assert.equal(formatDueCountdown("2026-12-22T10:00:00Z", now).label, "Due in 3d");
+
+  const rev = computeNextRevisionDate(3, now);
+  assert.equal(isRevisionDue(rev, now), false);
+  assert.equal(isRevisionDue("2026-12-19T09:00:00Z", now), true);
+
+  assert.equal(isDsaTask({ taskType: "dsa" }), true);
+  assert.equal(isDsaTask({ tags: ["react"] }), false);
+
+  const html = buildLabRecordHtml({
+    task: { title: "DBMS <Lab 1>" },
+    snippet: { language: "sql", code: "SELECT * FROM students;" },
+    outputText: "Diya | 9.4",
+    user: { name: "Anoop", college: "NIT", branch: "CSE" },
+  });
+  assert.ok(html.includes("DBMS &lt;Lab 1&gt;"));
+  assert.ok(html.includes("NIT · CSE"));
+  assert.ok(html.includes("Diya | 9.4"));
 });

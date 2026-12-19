@@ -22,6 +22,8 @@ Generic task boards are designed for managers, not software engineers. DevBoard 
 
 ## Features
 
+- **Engineering Student Campus Hub (`/campus`)** — Dedicated student workspace featuring 1-click starter packs (*DSA & LeetCode Grind*, *Semester Labs: DBMS & Python*, *Mini-Project Squad*, *Placement & Core CS*), DSA spaced-repetition queue (`+1d` / `+3d` / `+7d`), deadline countdown badges, **1-click Lab Record / Assignment PDF export** (with auto-filled SQL output), and Co-Focus **Study Squad Rooms**
+- **Full-Page Developer & Student Profile (`/profile`)** — Academic & developer identity (College, Branch, Graduation Year, Headline, Bio, Skills chips), GitHub/LeetCode/LinkedIn/Portfolio links, public **Proof-of-Work Portfolio (`/share/board/:token`)**, CLI/VS Code/MCP tokens, webhooks, and session revocation (`logout-all`)
 - **Kanban Board & Multi-Project Team Workspaces** — Drag-and-drop across Backlog, In Progress, In Review, and Completed with WIP limits, custom columns, batch select/move/tag, blocked-by dependencies, and **Team Project Workspaces** with shareable `/join/:inviteCode` invite links & Socket.IO room sync
 - **Multi-Language Live Code Runner & Gists** — Attach syntax-highlighted snippets and execute **JavaScript**, **TypeScript** (Sucrase transpilation), **Python** (Pyodide WebAssembly), **SQL** (in-browser engine), and **HTML/CSS** safely inside a sandboxed runner, detect code smells, and publish secret GitHub Gists
 - **Offline-First Mutation Queue** — Create, edit, and move cards when offline; mutations queue in `localStorage` with a live pending indicator and auto-sync back on reconnect

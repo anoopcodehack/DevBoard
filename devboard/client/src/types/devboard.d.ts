@@ -31,6 +31,12 @@ export interface Task {
   snippets?: CodeSnippet[];
   subtasks?: Subtask[];
   dueDate?: string;
+  taskType?: "general" | "dsa" | "lab" | "exam";
+  pattern?: string;
+  complexity?: string;
+  problemUrl?: string;
+  revisionAt?: string | null;
+  revisionIntervalDays?: number;
   estimate?: string;
   pomodoroCount?: number;
   project?: string | null;
@@ -64,6 +70,15 @@ export interface UserSession {
   email: string;
   token: string;
   githubUsername?: string;
+  headline?: string;
+  bio?: string;
+  college?: string;
+  branch?: string;
+  graduationYear?: string;
+  skills?: string[];
+  leetcodeUsername?: string;
+  linkedinUrl?: string;
+  portfolioUrl?: string;
   webhookUrl?: string;
   apiTokenPrefix?: string;
 }

@@ -15,6 +15,8 @@ import IntroLoader from "./components/common/IntroLoader";
 import SharedBoard from "./pages/SharedBoard";
 import FocusRoom from "./pages/FocusRoom";
 import JoinProject from "./pages/JoinProject";
+import CampusHub from "./pages/CampusHub";
+import Profile from "./pages/Profile";
 
 const PrivateRoute = ({ children }) => {
   const { user } = useBoard();
@@ -31,6 +33,8 @@ const AppRoutes = () => (
     <Route path="/login" element={<Login />} />
     <Route path="/" element={<RootRoute />} />
     <Route path="/analytics" element={<PrivateRoute><Analytics /></PrivateRoute>}/>
+    <Route path="/campus" element={<PrivateRoute><CampusHub /></PrivateRoute>} />
+    <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
     <Route path="/focus/:roomId" element={<PrivateRoute><FocusRoom /></PrivateRoute>} />
     <Route path="/join/:inviteCode" element={<JoinProject />} />
     <Route path="/share/board/:token" element={<SharedBoard />} />

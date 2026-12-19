@@ -253,22 +253,39 @@ router.get("/:token", async (req, res) => {
     const token = String(req.params.token || "").trim();
     if (!token) return res.status(404).json({ message: "Not found" });
 
-    const user = await User.findOne({ shareToken: token }).select("name shareIntakeEnabled");
+    const user = await User.findOne({ shareToken: token }).select(
+      "name shareIntakeEnabled headline bio college branch graduationYear skills githubUsername leetcodeUsername linkedinUrl portfolioUrl"
+    );
     if (!user) return res.status(404).json({ message: "Not found" });
 
     const tasks = await Task.find({
       $or: [{ owner: user._id }, { assignee: user._id }],
     })
-      .select("title status priority tags createdAt updatedAt")
+      .select("title status priority tags taskType pattern complexity createdAt updatedAt")
       .sort("order")
       .lean();
 
     const stats = buildVelocityStats(tasks);
+    const dsaSolved = tasks.filter(
+      (t) => (t.taskType === "dsa" || (t.tags || []).includes("dsa")) && ["done", "completed"].includes(t.status)
+    ).length;
 
     res.json({
       owner: user.name,
+      profile: {
+        headline: user.headline || "",
+        bio: user.bio || "",
+        college: user.college || "",
+        branch: user.branch || "",
+        graduationYear: user.graduationYear || "",
+        skills: Array.isArray(user.skills) ? user.skills : [],
+        githubUsername: user.githubUsername || "",
+        leetcodeUsername: user.leetcodeUsername || "",
+        linkedinUrl: user.linkedinUrl || "",
+        portfolioUrl: user.portfolioUrl || "",
+      },
       intakeEnabled: Boolean(user.shareIntakeEnabled),
-      stats,
+      stats: { ...stats, dsaSolved },
       tasks,
     });
   } catch (err) {

@@ -427,7 +427,7 @@ const Dashboard = () => {
     }
 
     const ghCommits = [];
-    const ghUser = (user?.githubUsername || profileForm?.githubUsername || "").trim();
+    const ghUser = (user?.githubUsername || "").trim();
     if (ghUser) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 1600);
@@ -588,111 +588,8 @@ const Dashboard = () => {
   const [webhookSaving, setWebhookSaving] = useState(false);
   const [webhookLoaded, setWebhookLoaded] = useState(false);
 
-  const [showProfileModal, setShowProfileModal] = useState(false);
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [profileSaving, setProfileSaving] = useState(false);
-  const [cliToken, setCliToken] = useState("");
-  const [cliTokenPrefix, setCliTokenPrefix] = useState(user?.apiTokenPrefix || "");
-  const [cliTokenLoading, setCliTokenLoading] = useState(false);
-  const [cliTokenCopied, setCliTokenCopied] = useState(false);
-  const [profileForm, setProfileForm] = useState({
-    name: user?.name || "",
-    email: user?.email || "",
-    githubUsername: user?.githubUsername || "",
-    webhookUrl: user?.webhookUrl || "",
-    createdAt: user?.createdAt || "",
-    lastActive: user?.lastActive || "",
-  });
-
-  const openProfileModal = async () => {
-    setProfileForm({
-      name: user?.name || "",
-      email: user?.email || "",
-      githubUsername: user?.githubUsername || "",
-      webhookUrl: user?.webhookUrl || webhookUrl || "",
-      createdAt: user?.createdAt || "",
-      lastActive: user?.lastActive || "",
-    });
-    setCliToken("");
-    setCliTokenPrefix(user?.apiTokenPrefix || "");
-    setShowProfileModal(true);
-    if (!user?.token || user.token === "mock-token") return;
-    setProfileLoading(true);
-    try {
-      const { data } = await axios.get("/api/v1/auth/me", webhookHeaders);
-      if (data) {
-        setProfileForm({
-          name: data.name || "",
-          email: data.email || "",
-          githubUsername: data.githubUsername || "",
-          webhookUrl: data.webhookUrl || "",
-          createdAt: data.createdAt || "",
-          lastActive: data.lastActive || "",
-        });
-        setCliTokenPrefix(data.apiTokenPrefix || "");
-        setWebhookUrl(data.webhookUrl || "");
-        setWebhookLoaded(true);
-        updateUser({
-          name: data.name,
-          email: data.email,
-          githubUsername: data.githubUsername,
-          webhookUrl: data.webhookUrl,
-          apiTokenPrefix: data.apiTokenPrefix || "",
-        });
-      }
-    } catch {
-      // Keep local user info if offline
-    } finally {
-      setProfileLoading(false);
-    }
-  };
-
-  const handleGenerateCliToken = async () => {
-    setCliTokenLoading(true);
-    try {
-      const { data } = await axios.post("/api/v1/auth/api-token", {}, webhookHeaders);
-      setCliToken(data.token);
-      setCliTokenPrefix(data.apiTokenPrefix || "");
-      updateUser({ apiTokenPrefix: data.apiTokenPrefix || "" });
-      toast.success("Personal CLI API token generated");
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Could not generate CLI token");
-    } finally {
-      setCliTokenLoading(false);
-    }
-  };
-
-  const handleSaveProfile = async (e) => {
-    e.preventDefault();
-    if (!profileForm.name.trim()) {
-      toast.error("Name cannot be empty");
-      return;
-    }
-    setProfileSaving(true);
-    try {
-      const payload = {
-        name: profileForm.name.trim(),
-        githubUsername: profileForm.githubUsername.trim(),
-        webhookUrl: profileForm.webhookUrl.trim(),
-      };
-      const { data } = await axios.put(
-        "/api/v1/auth/profile",
-        payload,
-        webhookHeaders
-      );
-      updateUser({
-        name: data.name,
-        githubUsername: data.githubUsername,
-        webhookUrl: data.webhookUrl,
-      });
-      setWebhookUrl(data.webhookUrl || "");
-      toast.success("Profile updated");
-      setShowProfileModal(false);
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Could not update profile");
-    } finally {
-      setProfileSaving(false);
-    }
+  const openProfileModal = () => {
+    navigate("/profile");
   };
 
   const [showGithubImport, setShowGithubImport] = useState(false);
@@ -1085,7 +982,6 @@ const Dashboard = () => {
     const handler = (e) => {
       if (e.key === "Escape") {
         setShowHelp(false);
-        setShowProfileModal(false);
         setShowGithubImport(false);
         setShowWebhookSettings(false);
         setShowShareModal(false);
@@ -2276,6 +2172,15 @@ ${stuck
             <span>Star</span>
           </a>
 
+          {/* Campus Hub (Student Workspace) */}
+          <Link
+            to="/campus"
+            title="Engineering Student Starter Packs, DSA Revision & Lab Record PDFs"
+            className="flex items-center gap-1.5 text-xs font-medium text-purple-800 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-full border border-purple-200 transition"
+          >
+            Campus Hub
+          </Link>
+
           {/* Analytics */}
           <Link
             to="/analytics"
@@ -3144,256 +3049,6 @@ ${stuck
                 </kbd>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Developer Profile Modal */}
-      {showProfileModal && (
-        <div
-          className="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowProfileModal(false);
-          }}
-        >
-          <div className="modal-panel bg-white border border-zinc-200 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 bg-zinc-50">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-black text-white flex items-center justify-center text-sm font-bold font-mono-code">
-                  {(profileForm.name || user?.name || "U")[0].toUpperCase()}
-                </div>
-                <div>
-                  <h3 className="font-semibold text-zinc-900 text-sm">
-                    {profileForm.name || user?.name || "Developer Profile"}
-                  </h3>
-                  <p className="text-[11px] font-mono-code text-zinc-500">
-                    {profileForm.email || user?.email || ""}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowProfileModal(false)}
-                className="text-zinc-500 hover:text-zinc-900 p-1 rounded-md"
-              >
-                <XIcon className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 px-5 pt-4">
-              <div className="p-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-center">
-                <span className="text-[10px] font-mono-code text-zinc-500 uppercase">Level</span>
-                <p className="text-sm font-bold text-purple-600 font-mono-code">
-                  Lv.{gamification.level}
-                </p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-center">
-                <span className="text-[10px] font-mono-code text-zinc-500 uppercase">XP</span>
-                <p className="text-sm font-bold text-zinc-900 font-mono-code">
-                  {gamification.currentXp}
-                </p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-center">
-                <span className="text-[10px] font-mono-code text-zinc-500 uppercase">Done Rate</span>
-                <p className="text-sm font-bold text-emerald-600 font-mono-code">
-                  {completionRate}%
-                </p>
-              </div>
-            </div>
-
-            <form onSubmit={handleSaveProfile} className="p-5 space-y-3.5">
-              {profileLoading && (
-                <p className="text-[11px] font-mono-code text-zinc-500">
-                  Syncing profile from server...
-                </p>
-              )}
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
-                  Display Name
-                </label>
-                <input
-                  type="text"
-                  value={profileForm.name}
-                  onChange={(e) =>
-                    setProfileForm({ ...profileForm, name: e.target.value })
-                  }
-                  className="w-full bg-zinc-50 border border-zinc-300 rounded-lg px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-blue-600"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
-                  GitHub Username
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. anoopcodehack"
-                  value={profileForm.githubUsername}
-                  onChange={(e) =>
-                    setProfileForm({
-                      ...profileForm,
-                      githubUsername: e.target.value,
-                    })
-                  }
-                  className="w-full bg-zinc-50 border border-zinc-300 rounded-lg px-3 py-2 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:bg-white focus:outline-none focus:border-blue-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
-                  Outgoing Webhook URL
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://hooks.example.com/..."
-                  value={profileForm.webhookUrl}
-                  onChange={(e) =>
-                    setProfileForm({
-                      ...profileForm,
-                      webhookUrl: e.target.value,
-                    })
-                  }
-                  className="w-full bg-zinc-50 border border-zinc-300 rounded-lg px-3 py-2 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:bg-white focus:outline-none focus:border-blue-600"
-                />
-              </div>
-
-              {(profileForm.createdAt || profileForm.lastActive) && (
-                <div className="flex items-center justify-between text-[10px] font-mono-code text-zinc-500 pt-1">
-                  {profileForm.createdAt && (
-                    <span>
-                      Joined {new Date(profileForm.createdAt).toLocaleDateString()}
-                    </span>
-                  )}
-                  {profileForm.lastActive && (
-                    <span>Active {timeAgo(profileForm.lastActive)}</span>
-                  )}
-                </div>
-              )}
-
-              {/* Personal CLI & Automation API Token */}
-              <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <CodeIcon className="w-3.5 h-3.5 text-zinc-700" />
-                    <span className="text-xs font-medium text-zinc-800">
-                      CLI &amp; API Token
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleGenerateCliToken}
-                    disabled={cliTokenLoading}
-                    className="btn-tactile px-2.5 py-1 rounded-md bg-white border border-zinc-300 hover:border-zinc-400 text-[11px] font-mono-code text-zinc-800 disabled:opacity-50"
-                  >
-                    {cliTokenLoading
-                      ? "Generating..."
-                      : cliTokenPrefix
-                        ? "Rotate Token"
-                        : "Generate Token"}
-                  </button>
-                </div>
-
-                {cliToken ? (
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 bg-zinc-900 text-emerald-300 px-2.5 py-1.5 rounded-lg text-[11px] font-mono-code">
-                      <span className="truncate select-all" data-testid="cli-token-value">
-                        {cliToken}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(cliToken);
-                          setCliTokenCopied(true);
-                          setTimeout(() => setCliTokenCopied(false), 1800);
-                        }}
-                        className="shrink-0 text-zinc-300 hover:text-white flex items-center gap-1"
-                        title="Copy token"
-                      >
-                        {cliTokenCopied ? (
-                          <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />
-                        ) : (
-                          <CopyIcon className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    </div>
-                    <p className="text-[10px] font-mono-code text-zinc-500">
-                      CLI setup: <code>node cli/index.js init --token={cliToken}</code>
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const apiOrigin =
-                          import.meta.env.VITE_API_URL?.trim()?.replace(/\/+$/, "") ||
-                          window.location.origin;
-                        const mcpConfig = JSON.stringify(
-                          {
-                            mcpServers: {
-                              devboard: {
-                                command: "node",
-                                args: ["devboard/cli/mcp.js"],
-                                env: {
-                                  DEVBOARD_URL: apiOrigin,
-                                  DEVBOARD_TOKEN: cliToken,
-                                },
-                              },
-                            },
-                          },
-                          null,
-                          2
-                        );
-                        navigator.clipboard?.writeText(mcpConfig);
-                        toast.success("Copied Cursor / Claude MCP config");
-                      }}
-                      className="btn-tactile w-full py-1.5 px-2.5 rounded-lg bg-white border border-zinc-300 hover:border-zinc-400 text-[11px] font-mono-code text-zinc-800"
-                    >
-                      Copy MCP Config (Cursor / Claude / Antigravity)
-                    </button>
-                  </div>
-                ) : (
-                  <p className="text-[10px] font-mono-code text-zinc-500">
-                    {cliTokenPrefix
-                      ? `Active token: ${cliTokenPrefix} — rotate to copy CLI/MCP config.`
-                      : "Generate a token for CLI capture, // TODO scan, and AI Agent MCP tools."}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-3 border-t border-zinc-100">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowProfileModal(false);
-                      handleLogout();
-                    }}
-                    className="text-xs font-mono-code text-zinc-600 hover:text-zinc-900 px-2 py-1.5 rounded-lg hover:bg-zinc-100 transition"
-                  >
-                    Sign Out
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (window.confirm("Sign out from all devices?")) {
-                        await logoutAll();
-                      }
-                    }}
-                    className="text-xs font-mono-code text-rose-600 hover:text-rose-700 px-2 py-1.5 rounded-lg hover:bg-rose-50 transition"
-                  >
-                    Logout All
-                  </button>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={profileSaving}
-                  className="btn-tactile px-4 py-1.5 rounded-lg bg-black hover:bg-zinc-800 text-white text-xs font-medium font-mono-code disabled:opacity-50"
-                >
-                  {profileSaving ? "Saving..." : "Save Profile"}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}

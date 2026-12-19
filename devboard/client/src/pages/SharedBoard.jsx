@@ -20,6 +20,7 @@ const STATUS_LABELS = {
 const SharedBoard = () => {
   const { token } = useParams();
   const [sharedUser, setSharedUser] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [stats, setStats] = useState(null);
   const [intakeEnabled, setIntakeEnabled] = useState(false);
   const [boardTasks, setBoardTasks] = useState([]);
@@ -53,6 +54,7 @@ const SharedBoard = () => {
       .then(({ data }) => {
         if (cancelled) return;
         setSharedUser(data?.owner || "DevBoard Developer");
+        setProfile(data?.profile || null);
         setStats(data?.stats || null);
         setIntakeEnabled(Boolean(data?.intakeEnabled));
         setBoardTasks(Array.isArray(data?.tasks) ? data.tasks : []);
@@ -172,10 +174,78 @@ const SharedBoard = () => {
               <h1 className="text-2xl font-bold text-zinc-950 mb-1">
                 {sharedUser}&apos;s Board
               </h1>
+              {profile?.headline && (
+                <p className="text-xs font-medium text-zinc-700 mb-1">{profile.headline}</p>
+              )}
+              {(profile?.college || profile?.branch) && (
+                <p className="text-[11px] font-mono-code text-sky-700 mb-1">
+                  {[profile.college, profile.branch, profile.graduationYear].filter(Boolean).join(" · ")}
+                </p>
+              )}
+              {profile?.bio && (
+                <p className="text-xs text-zinc-600 max-w-xl mb-1.5">{profile.bio}</p>
+              )}
               <p className="text-xs font-mono-code text-zinc-500">
                 {boardTasks.length} total · {stats?.completedCount || 0} shipped ·{" "}
                 {stats?.inProgressCount || 0} in progress
+                {stats?.dsaSolved > 0 ? ` · ${stats.dsaSolved} DSA solved` : ""}
               </p>
+              {Array.isArray(profile?.skills) && profile.skills.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2.5">
+                  {profile.skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="text-[10px] font-mono-code bg-zinc-100 border border-zinc-200 text-zinc-700 px-2 py-0.5 rounded-md"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {(profile?.githubUsername || profile?.leetcodeUsername || profile?.linkedinUrl || profile?.portfolioUrl) && (
+                <div className="flex flex-wrap items-center gap-3 mt-2.5 text-[11px] font-mono-code">
+                  {profile.githubUsername && (
+                    <a
+                      href={`https://github.com/${encodeURIComponent(profile.githubUsername)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-zinc-700 hover:text-black underline"
+                    >
+                      GitHub/@{profile.githubUsername}
+                    </a>
+                  )}
+                  {profile.leetcodeUsername && (
+                    <a
+                      href={`https://leetcode.com/u/${encodeURIComponent(profile.leetcodeUsername)}/`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-amber-700 hover:text-amber-900 underline"
+                    >
+                      LeetCode/@{profile.leetcodeUsername}
+                    </a>
+                  )}
+                  {/^https?:\/\//i.test(profile.linkedinUrl || "") && (
+                    <a
+                      href={profile.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sky-700 hover:text-sky-900 underline"
+                    >
+                      LinkedIn
+                    </a>
+                  )}
+                  {/^https?:\/\//i.test(profile.portfolioUrl || "") && (
+                    <a
+                      href={profile.portfolioUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-700 hover:text-emerald-900 underline"
+                    >
+                      Portfolio
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
             {stats && (
               <div className="flex items-center gap-2 font-mono-code text-xs">

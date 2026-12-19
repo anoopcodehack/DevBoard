@@ -6,6 +6,7 @@ const Project = require("../models/Project");
 const { protect } = require("../middleware/auth");
 const { validateBody, taskCreateSchema } = require("../middleware/validate");
 const { canAccessTask, emitToTaskUsers } = require("../utils/taskRoom");
+const { STUDENT_STARTER_PACKS } = require("../utils/studentPacks");
 
 const getMemberProjectIds = async (userId) => {
   const projects = await Project.find({
@@ -230,6 +231,60 @@ router.get("/:id", protect, async (req, res) => {
     res.json(task);
   } catch (err) {
     res.status(400).json({ message: err.message });
+  }
+});
+
+// POST /api/tasks/starter-pack — install an engineering student starter workspace & cards
+router.post("/starter-pack", protect, async (req, res) => {
+  try {
+    const packId = String(req.body?.packId || "").trim().toLowerCase();
+    const pack = STUDENT_STARTER_PACKS[packId];
+    if (!pack) {
+      return res.status(400).json({ message: "Unknown starter pack" });
+    }
+
+    let project = await Project.findOne({
+      owner: req.user._id,
+      name: pack.projectName,
+    });
+    let createdProject = false;
+    if (!project) {
+      project = await Project.create({
+        name: pack.projectName,
+        description: `${pack.name} workspace`,
+        color: pack.projectColor,
+        owner: req.user._id,
+        members: [{ user: req.user._id, role: "owner" }],
+        inviteCode: crypto.randomBytes(6).toString("hex"),
+      });
+      createdProject = true;
+    }
+
+    const specs = pack.tasks();
+    const createdTasks = [];
+    for (let i = 0; i < specs.length; i += 1) {
+      const spec = specs[i];
+      const task = await Task.create({
+        ...spec,
+        owner: req.user._id,
+        project: project._id,
+        order: i,
+        tags: Task.sanitizeTags(spec.tags),
+        activity: [{ action: `installed from ${pack.name} pack` }],
+      });
+      await task.populate("assignee", "name email avatar");
+      emitToTaskUsers(req.app, task, "task:created", task);
+      createdTasks.push(task);
+    }
+
+    return res.status(201).json({
+      pack: { id: pack.id, name: pack.name },
+      project,
+      createdProject,
+      tasks: createdTasks,
+    });
+  } catch (err) {
+    return res.status(400).json({ message: err.message });
   }
 });
 
