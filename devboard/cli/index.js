@@ -14,7 +14,55 @@ const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const readline = require("readline/promises");
-const { getConfigPath, loadConfig, apiRequest } = require("./client");
+const { getConfigPath, loadConfig, apiRequest, resolveTaskByRef } = require("./client");
+
+function runGit(args) {
+  const res = spawnSync("git", args, { encoding: "utf8" });
+  if (res.status !== 0) return "";
+  return String(res.stdout || "").trim();
+}
+
+function getGitSnapshot() {
+  const branch = runGit(["rev-parse", "--abbrev-ref", "HEAD"]);
+  const topLevel = runGit(["rev-parse", "--show-toplevel"]);
+  const repo = topLevel ? path.basename(topLevel) : path.basename(process.cwd());
+  const statusOut = runGit(["status", "--short"]);
+  const dirtyFiles = statusOut
+    ? statusOut
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 20)
+    : [];
+  return { branch, repo, dirtyFiles };
+}
+
+function buildResumePrompt(task) {
+  const ref = `#DB-${String(task._id).slice(-4)}`;
+  const snap = task.contextSnapshot || {};
+  const lines = [
+    `Resume DevBoard task ${ref} (${task.priority || "medium"} priority):`,
+    `Title: ${task.title}`,
+  ];
+  if (snap.branch) lines.push(`Git Branch: ${snap.branch}${snap.repo ? ` (${snap.repo})` : ""}`);
+  if (snap.nextStep) lines.push(`Next Step Where I Left Off: ${snap.nextStep}`);
+  if (snap.dirtyFiles?.length) {
+    lines.push("", "Modified Files:", ...snap.dirtyFiles.map((f) => `- ${f}`));
+  }
+  if (snap.lastError) {
+    lines.push("", "Last Error:", "```", snap.lastError, "```");
+  }
+  if (task.description) lines.push("", "Description:", task.description);
+  if (Array.isArray(task.subtasks) && task.subtasks.length) {
+    lines.push(
+      "",
+      "Checklist:",
+      ...task.subtasks.map((s) => `- [${s.done ? "x" : " "}] ${s.text}`),
+    );
+  }
+  lines.push("", `When done, mention \`fixes ${ref}\` in your commit message.`);
+  return lines.join("\n");
+}
 
 function parseFlags(args) {
   const positional = [];
@@ -273,6 +321,9 @@ Commands:
   list [--status=backlog|inprogress|review|done]
   scan [dir] [--dry-run] [--limit=10] [--status=backlog]
   capture [--title="..."] [-- <command...>]   Capture failing command or piped stderr into a bug card
+  pause ["<next step>"] [--task=#DB-xxxx] [--error="..."]   Save current git branch, dirty files & next step
+  resume                                     Show latest paused session + AI resume prompt
+  standup [--hours=24] [--post]              Build standup from git commits + DevBoard tasks (--post sends to webhook)
 
 Environment / Config:
   DEVBOARD_TOKEN   Personal API token (db_live_...)
@@ -472,6 +523,96 @@ async function main() {
       `Captured #DB-${String(created._id).slice(-4)} [${created.priority}/${created.status}] ${created.title}`
     );
     if (exitCode !== 0) process.exit(exitCode);
+    return;
+  }
+
+  if (command === "pause") {
+    const nextStep = positional.join(" ").trim() || (typeof flags.next === "string" ? flags.next.trim() : "");
+    const gitInfo = getGitSnapshot();
+    let taskId = "";
+    if (flags.task) {
+      const matched = await resolveTaskByRef(config, flags.task);
+      taskId = matched._id;
+    }
+    const paused = await apiRequest(config, "/api/v1/tasks/pause", {
+      method: "POST",
+      body: JSON.stringify({
+        taskId: taskId || undefined,
+        title: typeof flags.title === "string" ? flags.title.trim() : undefined,
+        branch: gitInfo.branch,
+        repo: gitInfo.repo,
+        dirtyFiles: gitInfo.dirtyFiles,
+        lastError: typeof flags.error === "string" ? flags.error : "",
+        nextStep,
+      }),
+    });
+    const ref = `#DB-${String(paused._id).slice(-4)}`;
+    console.log(`Paused ${ref} [${paused.status}] ${paused.title}`);
+    if (gitInfo.branch) console.log(`  Branch: ${gitInfo.branch} (${gitInfo.dirtyFiles.length} dirty file(s))`);
+    if (nextStep) console.log(`  Next:   ${nextStep}`);
+    console.log("Run `node cli/index.js resume` anytime to pick right back up.");
+    return;
+  }
+
+  if (command === "resume") {
+    const task = await apiRequest(config, "/api/v1/tasks/resume/latest");
+    if (!task) {
+      console.log("No paused session found. Run `node cli/index.js pause \"next step\"` when stepping away.");
+      return;
+    }
+    const ref = `#DB-${String(task._id).slice(-4)}`;
+    const snap = task.contextSnapshot || {};
+    console.log(`Resume ${ref}: ${task.title}`);
+    if (snap.branch) console.log(`Branch: ${snap.branch}${snap.repo ? ` (${snap.repo})` : ""}`);
+    if (snap.nextStep) console.log(`Next:   ${snap.nextStep}`);
+    if (snap.dirtyFiles?.length) {
+      console.log(`Files:  ${snap.dirtyFiles.join(", ")}`);
+    }
+    console.log("\n--- Paste into Cursor / Claude / Antigravity ---\n");
+    console.log(buildResumePrompt(task));
+    return;
+  }
+
+  if (command === "standup") {
+    const hours = Number(flags.hours || 24);
+    const commitsRaw = runGit([
+      "log",
+      `--since=${Number.isFinite(hours) && hours > 0 ? hours : 24} hours ago`,
+      "--no-merges",
+      "--pretty=format:- %s (%h)",
+      "-n",
+      "15",
+    ]);
+    const tasks = await apiRequest(config, "/api/v1/tasks");
+    const cutoff = Date.now() - (Number.isFinite(hours) && hours > 0 ? hours : 24) * 3600 * 1000;
+    const done = tasks.filter((t) => t.status === "done" && new Date(t.updatedAt).getTime() >= cutoff);
+    const inProgress = tasks.filter((t) => t.status === "inprogress");
+    const blocked = tasks.filter((t) => t.blockedBy?.length > 0);
+
+    const sections = [];
+    if (commitsRaw) {
+      sections.push(`[Git Commits] Last ${hours}h:\n${commitsRaw}`);
+    }
+    sections.push(
+      `[Completed] Recently:\n${done.map((t) => `- ${t.title}`).join("\n") || "- No completed tasks logged"}`,
+    );
+    sections.push(
+      `[In Progress] Today:\n${inProgress.map((t) => `- ${t.title}`).join("\n") || "- No tasks in progress"}`,
+    );
+    sections.push(
+      `[Blockers]:\n${blocked.map((t) => `- ${t.title}`).join("\n") || "- No blockers"}`,
+    );
+
+    const report = sections.join("\n\n");
+    console.log(report);
+
+    if (flags.post) {
+      await apiRequest(config, "/api/v1/auth/standup-webhook", {
+        method: "POST",
+        body: JSON.stringify({ text: report }),
+      });
+      console.log("\nPosted standup to your configured webhook!");
+    }
     return;
   }
 

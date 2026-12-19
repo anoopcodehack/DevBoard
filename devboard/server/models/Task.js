@@ -96,6 +96,14 @@ const taskSchema = new mongoose.Schema(
     ],
     isPublic: { type: Boolean, default: false },
     shareId: { type: String, default: undefined },
+    contextSnapshot: {
+      branch: { type: String, default: "", trim: true },
+      repo: { type: String, default: "", trim: true },
+      dirtyFiles: [{ type: String }],
+      lastError: { type: String, default: "" },
+      nextStep: { type: String, default: "", trim: true },
+      pausedAt: { type: Date, default: null },
+    },
   },
   { timestamps: true },
 );
@@ -104,6 +112,7 @@ const taskSchema = new mongoose.Schema(
 // sorts the whole collection in memory on each board load.
 taskSchema.index({ order: 1 });
 taskSchema.index({ owner: 1, order: 1 });
+taskSchema.index({ owner: 1, "contextSnapshot.pausedAt": -1 });
 taskSchema.index({ githubCommitSha: 1 }, { unique: true, sparse: true });
 taskSchema.index({ shareId: 1 }, { unique: true, sparse: true });
 

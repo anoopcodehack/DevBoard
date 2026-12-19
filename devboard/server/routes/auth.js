@@ -9,10 +9,19 @@ const { seedStarterTasks } = require("../utils/seedStarterTasks");
 const oauthOneTimeCodes = new Map();
 
 const getOAuthUrls = (req) => {
-  const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
-  const host = req.headers["x-forwarded-host"] || req.get("host") || "localhost:5000";
+  const rawProto = String(req.headers["x-forwarded-proto"] || req.protocol || "http")
+    .split(",")[0]
+    .trim();
+  const rawHost = String(
+    req.headers["x-forwarded-host"] || req.get("host") || "localhost:5000",
+  )
+    .split(",")[0]
+    .trim()
+    .replace(/^127\.0\.0\.1(?=[:]|$)/, "localhost");
+  const isLocalHost = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawHost);
+  const protocol = isLocalHost ? rawProto : "https";
   const backendBase =
-    process.env.BACKEND_URL?.trim()?.replace(/\/+$/, "") || `${protocol}://${host}`;
+    process.env.BACKEND_URL?.trim()?.replace(/\/+$/, "") || `${protocol}://${rawHost}`;
   const defaultFrontend =
     (process.env.FRONTEND_URL || "http://localhost:5173")
       .split(",")[0]
@@ -147,6 +156,7 @@ router.get("/oauth/status", (req, res) => {
   res.json({
     github: Boolean(github.clientId && github.clientSecret),
     google: Boolean(google.clientId && google.clientSecret),
+    googleRedirectUri: `${google.backendBase}/api/v1/auth/google/callback`,
   });
 });
 

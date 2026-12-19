@@ -14,6 +14,19 @@ export const buildAiPrompt = (task) => {
     lines.push("", "Context / Description:", task.description.trim());
   }
 
+  const snap = task.contextSnapshot;
+  if (snap && (snap.nextStep || snap.branch || snap.lastError || snap.dirtyFiles?.length)) {
+    lines.push("", "Paused Context Snapshot:");
+    if (snap.branch) lines.push(`- Branch: ${snap.branch}${snap.repo ? ` (${snap.repo})` : ""}`);
+    if (snap.nextStep) lines.push(`- Next Step: ${snap.nextStep}`);
+    if (Array.isArray(snap.dirtyFiles) && snap.dirtyFiles.length > 0) {
+      lines.push(`- Modified Files: ${snap.dirtyFiles.join(", ")}`);
+    }
+    if (snap.lastError) {
+      lines.push("- Last Error:", "```", snap.lastError, "```");
+    }
+  }
+
   if (Array.isArray(task.subtasks) && task.subtasks.length > 0) {
     lines.push(
       "",

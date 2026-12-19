@@ -40,6 +40,14 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
   const [selectedSnippet, setSelectedSnippet] = useState(0);
   const [showRunner, setShowRunner] = useState(false);
   const [completing, setCompleting] = useState(false);
+  const [showPauseForm, setShowPauseForm] = useState(false);
+  const [pauseNextStep, setPauseNextStep] = useState(
+    () => task?.contextSnapshot?.nextStep || ""
+  );
+  const [pauseErrorNote, setPauseErrorNote] = useState(
+    () => task?.contextSnapshot?.lastError || ""
+  );
+  const [pausing, setPausing] = useState(false);
 
   useEffect(() => {
     setSubtasks(Array.isArray(task?.subtasks) ? task.subtasks : []);
@@ -113,6 +121,28 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
       toast.error("Could not complete task");
     } finally {
       setCompleting(false);
+    }
+  };
+
+  const handleSavePauseContext = async (e) => {
+    e.preventDefault();
+    setPausing(true);
+    try {
+      await updateTask(task._id, {
+        status: task.status === "backlog" ? "inprogress" : task.status,
+        contextSnapshot: {
+          ...(task.contextSnapshot || {}),
+          nextStep: pauseNextStep.trim(),
+          lastError: pauseErrorNote.trim(),
+          pausedAt: new Date().toISOString(),
+        },
+      });
+      toast.success("Context snapshot saved — resume anytime!");
+      onClose();
+    } catch {
+      toast.error("Could not save pause context");
+    } finally {
+      setPausing(false);
     }
   };
 
@@ -325,15 +355,69 @@ const FlowModeModal = ({ task, onClose, updateTask, onTaskCompleted }) => {
           )}
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-zinc-50 border-t border-zinc-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 text-xs font-mono-code text-zinc-600 hover:text-zinc-900"
+        {/* Optional Pause & Save Context Panel */}
+        {showPauseForm && (
+          <form
+            onSubmit={handleSavePauseContext}
+            className="px-5 py-3.5 bg-blue-50/70 border-t border-blue-200 space-y-2.5"
           >
-            Exit Flow
-          </button>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-mono-code font-semibold uppercase tracking-wider text-blue-800">
+                Save Context Before Stepping Away
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowPauseForm(false)}
+                className="text-xs text-zinc-500 hover:text-zinc-900"
+              >
+                Cancel
+              </button>
+            </div>
+            <input
+              type="text"
+              autoFocus
+              value={pauseNextStep}
+              onChange={(e) => setPauseNextStep(e.target.value)}
+              placeholder="Next step when you resume (e.g. check Safari OAuth redirect URI)..."
+              className="w-full bg-white border border-blue-200 rounded-lg px-3 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-blue-500"
+            />
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={pauseErrorNote}
+                onChange={(e) => setPauseErrorNote(e.target.value)}
+                placeholder="Optional error / branch / blocker note..."
+                className="flex-1 bg-white border border-blue-200 rounded-lg px-3 py-1.5 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-blue-500"
+              />
+              <button
+                type="submit"
+                disabled={pausing}
+                className="btn-tactile px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-mono-code font-medium disabled:opacity-50 whitespace-nowrap"
+              >
+                {pausing ? "Saving..." : "Pause & Save"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 bg-zinc-50 border-t border-zinc-200">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 py-1.5 text-xs font-mono-code text-zinc-600 hover:text-zinc-900"
+            >
+              Exit Flow
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPauseForm((v) => !v)}
+              className="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-mono-code font-medium transition"
+            >
+              {showPauseForm ? "Hide Pause" : "Pause & Save Context"}
+            </button>
+          </div>
 
           <button
             type="button"

@@ -46,6 +46,9 @@ import {
 } from "../components/common/Icons";
 import { openVisit, touchVisit } from "../utils/lastVisit";
 import { timeAgo } from "../utils/timeAgo";
+import { buildAiPrompt } from "../utils/buildAiPrompt";
+import { copyText } from "../utils/copyText";
+import { buildQuickCaptureTask } from "../utils/quickCapture";
 import {
   BoardZoomContext,
   ZOOM_MAX,
@@ -313,8 +316,67 @@ const Dashboard = () => {
   const [showBurndown, setShowBurndown] = useState(false);
   const [standupCopied, setStandupCopied] = useState(false);
   const [standupSending, setStandupSending] = useState(false);
+  const [quickInput, setQuickInput] = useState("");
+  const [quickCapturing, setQuickCapturing] = useState(false);
 
-  const buildStandupText = () => {
+  const latestPausedTask = useMemo(() => {
+    const paused = tasks.filter(
+      (t) => t.status !== "done" && t.contextSnapshot?.pausedAt
+    );
+    if (paused.length === 0) return null;
+    return paused.sort(
+      (a, b) =>
+        new Date(b.contextSnapshot.pausedAt).getTime() -
+        new Date(a.contextSnapshot.pausedAt).getTime()
+    )[0];
+  }, [tasks]);
+
+  const handleQuickCapture = async (rawText) => {
+    const parsed = buildQuickCaptureTask(rawText);
+    if (!parsed || quickCapturing) return;
+    setQuickCapturing(true);
+    try {
+      await addTask(parsed.payload);
+      setQuickInput("");
+      const label =
+        parsed.kind === "trace"
+          ? "Captured bug card from stack trace"
+          : parsed.kind === "github"
+            ? `Imported #${parsed.github.number} to Backlog`
+            : parsed.kind === "todo"
+              ? "Captured TODO card"
+              : "Captured quick task";
+      toast.success(label);
+    } catch {
+      toast.error("Could not capture task");
+    } finally {
+      setQuickCapturing(false);
+    }
+  };
+
+  useEffect(() => {
+    const onGlobalPaste = (e) => {
+      if (document.querySelector(".fixed.inset-0")) return;
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const pasted = e.clipboardData?.getData("text")?.trim();
+      if (!pasted || pasted.length < 4) return;
+      e.preventDefault();
+      handleQuickCapture(pasted);
+    };
+    window.addEventListener("paste", onGlobalPaste);
+    return () => window.removeEventListener("paste", onGlobalPaste);
+  });
+
+  const buildStandupWithGit = async () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     yesterday.setHours(0, 0, 0, 0);
@@ -335,11 +397,50 @@ const Dashboard = () => {
       flowSessions = [];
     }
 
-    const sections = [
+    const ghCommits = [];
+    const ghUser = (user?.githubUsername || profileForm?.githubUsername || "").trim();
+    if (ghUser) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 1600);
+      try {
+        const res = await fetch(
+          `https://api.github.com/users/${encodeURIComponent(ghUser)}/events/public?per_page=20`,
+          { signal: controller.signal }
+        );
+        if (res.ok) {
+          const events = await res.json();
+          const cutoff = Date.now() - 24 * 3600 * 1000;
+          for (const ev of Array.isArray(events) ? events : []) {
+            if (ev.type !== "PushEvent" || new Date(ev.created_at).getTime() < cutoff) continue;
+            for (const c of ev.payload?.commits || []) {
+              const msg = String(c.message || "").split("\n")[0].trim();
+              if (msg) ghCommits.push(`- ${msg} (${ev.repo?.name || "git"})`);
+              if (ghCommits.length >= 8) break;
+            }
+            if (ghCommits.length >= 8) break;
+          }
+        }
+      } catch {
+        // Fallback to local DevBoard state if GitHub rate-limits or offline
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    const sections = [];
+    if (ghCommits.length > 0) {
+      sections.push(`[GitHub Commits] Last 24h:\n${ghCommits.join("\n")}`);
+    }
+    sections.push(
       `[Completed] Yesterday:\n${done.map((t) => `- ${t.title}`).join("\n") || "- No tasks completed"}`,
       `[In Progress] Today:\n${inProgress.map((t) => `- ${t.title}`).join("\n") || "- No tasks in progress"}`,
-      `[Blockers]:\n${blocked.map((t) => `- ${t.title}`).join("\n") || "- No blockers"}`,
-    ];
+      `[Blockers]:\n${blocked.map((t) => `- ${t.title}`).join("\n") || "- No blockers"}`
+    );
+    if (latestPausedTask?.contextSnapshot?.nextStep) {
+      sections.push(
+        `[Resume Next]:\n- ${latestPausedTask.title} -> ${latestPausedTask.contextSnapshot.nextStep}`
+      );
+    }
     if (flowSessions.length > 0) {
       sections.push(
         `[Flow Sessions] (${flowSessions.length}):\n${flowSessions.map((f) => `- ${f.title}`).join("\n")}`
@@ -348,10 +449,11 @@ const Dashboard = () => {
     return sections.join("\n\n");
   };
 
-  const generateStandup = () => {
-    const standup = buildStandupText();
-    navigator.clipboard.writeText(standup);
+  const generateStandup = async () => {
+    const standup = await buildStandupWithGit();
+    await copyText(standup);
     setStandupCopied(true);
+    toast.success("Standup copied (with latest tasks & Git activity)");
     setTimeout(() => setStandupCopied(false), 2000);
   };
 
@@ -364,9 +466,10 @@ const Dashboard = () => {
     }
     setStandupSending(true);
     try {
+      const standupText = await buildStandupWithGit();
       await axios.post(
         "/api/v1/auth/standup-webhook",
-        { text: buildStandupText() },
+        { text: standupText },
         webhookHeaders
       );
       toast.success("Standup sent to webhook!");
@@ -2524,6 +2627,95 @@ ${stuck
           onSessionComplete={handleSessionComplete}
         />
       </div>
+
+      {/* Resume Where You Left Off Banner */}
+      {latestPausedTask && (
+        <div className="no-print px-4 py-2 bg-gradient-to-r from-indigo-50 via-blue-50 to-purple-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-mono-code font-semibold uppercase tracking-wider shrink-0">
+              Resume Flow
+            </span>
+            <span className="font-semibold text-zinc-900 truncate max-w-[240px]">
+              {latestPausedTask.title}
+            </span>
+            {latestPausedTask.contextSnapshot?.branch && (
+              <span className="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[10px] font-mono-code text-indigo-700">
+                {latestPausedTask.contextSnapshot.branch}
+              </span>
+            )}
+            {latestPausedTask.contextSnapshot?.nextStep && (
+              <span className="text-[11px] font-mono-code text-zinc-600 truncate max-w-[320px]">
+                Next: {latestPausedTask.contextSnapshot.nextStep}
+              </span>
+            )}
+            <span className="text-[10px] font-mono-code text-zinc-500">
+              ({timeAgo(latestPausedTask.contextSnapshot.pausedAt)})
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setFlowTask(latestPausedTask)}
+              className="btn-tactile px-2.5 py-1 rounded-md bg-black hover:bg-zinc-800 text-white text-[11px] font-mono-code"
+            >
+              Resume →
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await copyText(buildAiPrompt(latestPausedTask));
+                if (ok) toast.success("Copied AI Resume Prompt for Cursor / Claude");
+              }}
+              className="btn-tactile px-2.5 py-1 rounded-md bg-white hover:bg-zinc-50 border border-indigo-200 text-indigo-700 text-[11px] font-mono-code inline-flex items-center gap-1"
+            >
+              <SparklesIcon className="w-3 h-3" />
+              <span>Copy AI Resume</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => updateTask(latestPausedTask._id, { contextSnapshot: null })}
+              title="Clear saved context banner"
+              aria-label="Dismiss resume banner"
+              className="p-1 rounded text-zinc-500 hover:text-zinc-900"
+            >
+              <XIcon className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Zero-Form Quick Capture Bar (Paste Error / GitHub URL / TODO / Note) */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleQuickCapture(quickInput);
+        }}
+        className="no-print px-4 py-2 bg-white border-b border-zinc-200 flex items-center gap-2"
+      >
+        <SparklesIcon className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+        <input
+          type="text"
+          value={quickInput}
+          onChange={(e) => setQuickInput(e.target.value)}
+          onPaste={(e) => {
+            const pasted = e.clipboardData?.getData("text");
+            if (pasted && (pasted.includes("\n") || /github\.com\/.+\/(issues|pull)\/\d+|Error:|Exception/i.test(pasted))) {
+              e.preventDefault();
+              handleQuickCapture(pasted);
+            }
+          }}
+          placeholder="Quick Capture: paste an error log, GitHub issue URL, // TODO, or press Ctrl+V anywhere on the board..."
+          className="flex-1 bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-1.5 text-xs font-mono-code text-zinc-900 placeholder-zinc-400 focus:bg-white focus:border-zinc-900 focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={!quickInput.trim() || quickCapturing}
+          className="btn-tactile px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-black text-white text-[11px] font-mono-code disabled:opacity-40 shrink-0"
+        >
+          {quickCapturing ? "Saving..." : "Capture"}
+        </button>
+      </form>
 
       {/* Main Kanban Workspace */}
       <main className="flex-1 overflow-y-auto md:overflow-hidden relative">

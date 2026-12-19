@@ -79,6 +79,110 @@ router.get("/public/:shareId", async (req, res) => {
   }
 });
 
+// POST /api/tasks/pause — save "where I left off" context snapshot on an existing or new task
+router.post("/pause", protect, async (req, res) => {
+  try {
+    const {
+      taskId,
+      title,
+      branch = "",
+      repo = "",
+      dirtyFiles = [],
+      lastError = "",
+      nextStep = "",
+    } = req.body || {};
+
+    const snapshot = {
+      branch: String(branch || "").trim().slice(0, 120),
+      repo: String(repo || "").trim().slice(0, 120),
+      dirtyFiles: Array.isArray(dirtyFiles)
+        ? dirtyFiles
+            .map((f) => String(f || "").trim())
+            .filter(Boolean)
+            .slice(0, 20)
+        : [],
+      lastError: String(lastError || "").trim().slice(0, 2000),
+      nextStep: String(nextStep || "").trim().slice(0, 300),
+      pausedAt: new Date(),
+    };
+
+    let task = null;
+    if (taskId) {
+      const candidate = await Task.findById(taskId);
+      if (candidate && canAccessTask(candidate, req.user._id)) {
+        task = candidate;
+      }
+    }
+
+    if (!task) {
+      task = await Task.findOne({
+        $or: [{ owner: req.user._id }, { assignee: req.user._id }],
+        status: "inprogress",
+      }).sort({ updatedAt: -1 });
+    }
+
+    if (!task) {
+      const fallbackTitle =
+        String(title || "").trim() ||
+        (snapshot.nextStep
+          ? `WIP: ${snapshot.nextStep}`
+          : snapshot.branch
+            ? `WIP on ${snapshot.branch}`
+            : "Paused coding session");
+      task = await Task.create({
+        owner: req.user._id,
+        title: fallbackTitle.slice(0, 120),
+        status: "inprogress",
+        priority: "high",
+        tags: Task.sanitizeTags(["resume", snapshot.branch ? "git" : ""].filter(Boolean)),
+        contextSnapshot: snapshot,
+        activity: [{ action: "paused with context snapshot" }],
+      });
+      await task.populate("assignee", "name email avatar");
+      emitToTaskUsers(req.app, task, "task:created", task);
+      broadcastActivity(req, task, "paused", task.title);
+      return res.status(201).json(task);
+    }
+
+    task.contextSnapshot = snapshot;
+    if (task.status === "backlog") {
+      task.previousStatus = task.status;
+      task.status = "inprogress";
+    }
+    task.activity.push({
+      action: snapshot.nextStep
+        ? `paused: ${snapshot.nextStep}`
+        : "paused with context snapshot",
+    });
+    await task.save();
+    await task.populate("assignee", "name email avatar");
+    await task.populate("assigneeHistory.user", "name email avatar");
+    emitToTaskUsers(req.app, task, "task:updated", task);
+    broadcastActivity(req, task, "paused", task.title);
+    return res.json(task);
+  } catch (err) {
+    return res.status(400).json({ message: err.message });
+  }
+});
+
+// GET /api/tasks/resume/latest — fetch the most recently paused task with context snapshot
+router.get("/resume/latest", protect, async (req, res) => {
+  try {
+    const task = await Task.findOne({
+      $or: [{ owner: req.user._id }, { assignee: req.user._id }],
+      "contextSnapshot.pausedAt": { $ne: null },
+      status: { $ne: "done" },
+    })
+      .sort({ "contextSnapshot.pausedAt": -1 })
+      .populate("assignee", "name email avatar")
+      .populate("assigneeHistory.user", "name email avatar");
+
+    return res.json(task || null);
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+});
+
 // GET /api/tasks/:id — get one task and record the viewer once
 router.get("/:id", protect, async (req, res) => {
   try {
