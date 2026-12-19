@@ -22,8 +22,12 @@ Generic task boards are designed for managers, not software engineers. DevBoard 
 
 ## Features
 
-- **Kanban Board & Sprints** — Drag-and-drop across Backlog, In Progress, In Review, and Completed, with WIP column limits, custom columns, batch select/move/tag, blocked-by dependencies, and board zoom
-- **Code Snippets, Live Runner & Gists** — Attach syntax-highlighted snippets (`JavaScript`, `TypeScript`, `Python`, `Bash`, `SQL`, `JSON`, `CSS`, `HTML`), execute JS/HTML/CSS safely inside a sandboxed iframe runner right inside tasks, detect common code smells, and publish snippets as secret GitHub Gists
+- **Kanban Board & Multi-Project Team Workspaces** — Drag-and-drop across Backlog, In Progress, In Review, and Completed with WIP limits, custom columns, batch select/move/tag, blocked-by dependencies, and **Team Project Workspaces** with shareable `/join/:inviteCode` invite links & Socket.IO room sync
+- **Multi-Language Live Code Runner & Gists** — Attach syntax-highlighted snippets and execute **JavaScript**, **TypeScript** (Sucrase transpilation), **Python** (Pyodide WebAssembly), **SQL** (in-browser engine), and **HTML/CSS** safely inside a sandboxed runner, detect code smells, and publish secret GitHub Gists
+- **Offline-First Mutation Queue** — Create, edit, and move cards when offline; mutations queue in `localStorage` with a live pending indicator and auto-sync back on reconnect
+- **IDE & Terminal Ecosystem (`vscode-extension`, `npx` CLI & MCP)** — Use the DevBoard VS Code Extension (`Pause Flow Context`, `Capture Selection as Task`, status bar active card), run `npx devboard-cli` (`init`, `capture`, `scan`, `pause`, `resume`, `standup`, `hook`), or connect Cursor/Claude/Antigravity via `devboard-mcp`
+- **Zod Runtime Validation & TypeScript Contracts** — Express routes validate payloads with Zod schemas, alongside TypeScript definitions (`client/src/types/devboard.d.ts`) and `node --test` unit suites (`npm test`)
+- **One-Command Docker Self-Hosting** — Production `Dockerfile`s, Nginx reverse proxy (`/api` & `/socket.io`), and `docker-compose.yml` for local Mongo + API + Client deployment
 - **Paste Stack Trace & Zero-Form Quick Capture (`Ctrl+V` anywhere)** — Paste a Node/JS/Python stack trace, GitHub issue/PR URL, `// TODO`, or quick note directly into the Dashboard Quick Capture bar (or press `Ctrl+V` anywhere on the board, or use the 1-click **Bug Bookmarklet**) to turn errors into structured bug cards instantly
 - **Resume Where You Left Off (`pause` / `resume`)** — Save your active task, Git branch, modified files, last error, and next step from **Flow Mode** or CLI (`node cli/index.js pause`), then resume from the top **Resume Flow** banner or copy a full AI Resume Prompt for Cursor / Claude / Antigravity
 - **Zero-Click Git Commit, PR Sync & Git Hooks** — Import open GitHub issues, auto-create tasks (`#task`, `#todo`, `#urgent`), move cards automatically from commits and PRs (`wip #DB-xxxx` → In Progress, `review #DB-xxxx` / PR opened → In Review, `fixes #DB-xxxx` / PR merged → Done), or run `node cli/index.js hook install` for automatic branch-switch snapshots & `#DB-xxxx` commit hints
@@ -57,11 +61,12 @@ Generic task boards are designed for managers, not software engineers. DevBoard 
 ```text
 DevBoard/
 └── devboard/
-    ├── package.json     # Root runner scripts & DevBoard CLI / MCP bins
-    ├── cli/index.js     # Zero-dependency CLI (init, add, list, scan, capture, pause, resume, standup, hook)
-    ├── cli/mcp.js       # Zero-dependency MCP server for Cursor / Claude / Antigravity
-    ├── client/          # React + Vite + Tailwind frontend
-    └── server/          # Express + Mongoose + Socket.IO API
+    ├── package.json         # Root scripts & test runner
+    ├── docker-compose.yml   # MongoDB + API + Nginx self-hosting
+    ├── cli/                 # npx devboard-cli & devboard-mcp
+    ├── vscode-extension/    # VS Code extension (status bar + capture + pause)
+    ├── client/              # React + Vite + Tailwind + Sucrase/Pyodide/SQL runner
+    └── server/              # Express + Zod + Mongoose + Socket.IO API
 ```
 
 ---
@@ -89,6 +94,12 @@ cp server/.env.example server/.env
 
 # 4. Start both backend and frontend in development mode
 npm run dev
+
+# Or run full self-hosted stack with Docker
+docker compose up --build
+
+# Or run unit tests across server & client
+npm test
 ```
 
 | Service | URL |

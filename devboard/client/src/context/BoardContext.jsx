@@ -7,6 +7,14 @@ import React, {
 } from "react";
 import axios from "axios";
 import { io } from "socket.io-client";
+import { toast } from "react-toastify";
+import {
+  cacheTasksSnapshot,
+  enqueueMutation,
+  flushOfflineQueue,
+  isOfflineOrNetworkError,
+  readCachedTasks,
+} from "../utils/offlineQueue";
 
 const BoardContext = createContext();
 
@@ -65,6 +73,20 @@ if (apiBaseUrl) {
 
 export const BoardProvider = ({ children }) => {
   const [allTasks, setAllTasks] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [activeProjectId, setActiveProjectIdState] = useState(() => {
+    try {
+      return localStorage.getItem("devboard_active_project") || "all";
+    } catch {
+      return "all";
+    }
+  });
+  const setActiveProjectId = (nextId) => {
+    setActiveProjectIdState(nextId);
+    try {
+      localStorage.setItem("devboard_active_project", nextId);
+    } catch {}
+  };
   const [loading, setLoading] = useState(false);
   const [activeSprint, setActiveSprint] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -112,16 +134,63 @@ export const BoardProvider = ({ children }) => {
     try {
       setLoading(true);
       const { data } = await axios.get("/api/v1/tasks", authHeaders());
-      setAllTasks(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setAllTasks(list);
+      cacheTasksSnapshot(list);
     } catch (err) {
       if (err.response?.status === 401) {
         logout();
         return;
       }
-      setAllTasks([]);
+      if (isOfflineOrNetworkError(err)) {
+        const cached = readCachedTasks();
+        setAllTasks(cached);
+      } else {
+        setAllTasks([]);
+      }
       console.warn("Could not load tasks from server:", err?.message || err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchProjects = async () => {
+    const token = getToken();
+    if (!token || token === "mock-token") {
+      setProjects([]);
+      return;
+    }
+    try {
+      const { data } = await axios.get("/api/v1/projects", authHeaders());
+      setProjects(Array.isArray(data) ? data : []);
+    } catch {
+      setProjects([]);
+    }
+  };
+
+  const createProject = async (payload) => {
+    const { data } = await axios.post("/api/v1/projects", payload, authHeaders());
+    setProjects((prev) => [...prev, data]);
+    return data;
+  };
+
+  const joinProject = async (inviteCode) => {
+    const { data } = await axios.post(`/api/v1/projects/join/${inviteCode}`, {}, authHeaders());
+    setProjects((prev) =>
+      prev.some((p) => String(p._id) === String(data._id)) ? prev : [...prev, data],
+    );
+    await fetchTasks();
+    return data;
+  };
+
+  const deleteProject = async (projectId) => {
+    await axios.delete(`/api/v1/projects/${projectId}`, authHeaders());
+    setProjects((prev) => prev.filter((p) => String(p._id) !== String(projectId)));
+    setAllTasks((prev) =>
+      prev.map((t) => (String(t.project) === String(projectId) ? { ...t, project: null } : t)),
+    );
+    if (String(activeProjectId) === String(projectId)) {
+      setActiveProjectId("all");
     }
   };
 
@@ -188,16 +257,62 @@ export const BoardProvider = ({ children }) => {
 
   useEffect(() => {
     if (user && user.token !== "mock-token") {
-      fetchTasks();
-      fetchActiveSprint();
+      flushOfflineQueue({
+        create: async (payload) => {
+          const { data } = await axios.post("/api/v1/tasks", payload, authHeaders());
+          return data;
+        },
+        update: async (id, updates) => {
+          await axios.put(`/api/v1/tasks/${id}`, updates, authHeaders());
+        },
+        remove: async (id) => {
+          await axios.delete(`/api/v1/tasks/${id}`, authHeaders());
+        },
+      })
+        .then(({ synced }) => {
+          if (synced > 0) {
+            toast.success(`Synced ${synced} offline change${synced === 1 ? "" : "s"}`);
+          }
+        })
+        .finally(() => {
+          fetchTasks();
+          fetchProjects();
+          fetchActiveSprint();
+        });
     } else if (user?.token === "mock-token") {
       setAllTasks(loadDemoTasks());
       setLoading(false);
       setActiveSprint(null);
+      setProjects([]);
     } else {
       setLoading(false);
       setActiveSprint(null);
+      setProjects([]);
     }
+  }, [authKey]);
+
+  useEffect(() => {
+    if (!user || user.token === "mock-token") return undefined;
+    const onOnline = async () => {
+      const { synced } = await flushOfflineQueue({
+        create: async (payload) => {
+          const { data } = await axios.post("/api/v1/tasks", payload, authHeaders());
+          return data;
+        },
+        update: async (id, updates) => {
+          await axios.put(`/api/v1/tasks/${id}`, updates, authHeaders());
+        },
+        remove: async (id) => {
+          await axios.delete(`/api/v1/tasks/${id}`, authHeaders());
+        },
+      });
+      if (synced > 0) {
+        toast.success(`Synced ${synced} offline change${synced === 1 ? "" : "s"}`);
+        fetchTasks();
+      }
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
   }, [authKey]);
 
   // Real-time board sync via Socket.IO
@@ -253,11 +368,19 @@ export const BoardProvider = ({ children }) => {
   }, [user]);
 
   const addTask = async (taskData) => {
+    const projectVal =
+      taskData?.project !== undefined
+        ? taskData.project
+        : activeProjectId !== "all" && activeProjectId !== "personal"
+          ? activeProjectId
+          : null;
+    const payload = projectVal ? { ...taskData, project: projectVal } : taskData;
+
     try {
       if (user.token === "mock-token") {
         const now = new Date().toISOString();
         const newTask = {
-          ...taskData,
+          ...payload,
           _id: Date.now().toString(),
           pomodoroCount: 0,
           createdAt: now,
@@ -266,13 +389,40 @@ export const BoardProvider = ({ children }) => {
         setAllTasks((prev) => [...prev, newTask]);
         return;
       }
-      const { data } = await axios.post("/api/v1/tasks", taskData, authHeaders());
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        const tempId = `offline-${Date.now()}`;
+        const optimistic = {
+          ...payload,
+          _id: tempId,
+          status: payload.status || "backlog",
+          priority: payload.priority || "medium",
+          pomodoroCount: 0,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        enqueueMutation({ type: "create", tempId, payload });
+        setAllTasks((prev) => {
+          const next = [...prev, optimistic];
+          cacheTasksSnapshot(next);
+          return next;
+        });
+        toast.info("Saved offline — will sync when reconnected");
+        return;
+      }
+      const { data } = await axios.post("/api/v1/tasks", payload, authHeaders());
       setAllTasks((prev) =>
         prev.some((t) => String(t._id) === String(data._id))
           ? prev
           : [...prev, data],
       );
     } catch (err) {
+      if (isOfflineOrNetworkError(err)) {
+        const tempId = `offline-${Date.now()}`;
+        enqueueMutation({ type: "create", tempId, payload });
+        setAllTasks((prev) => [...prev, { ...payload, _id: tempId, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }]);
+        toast.info("Saved offline — will sync when reconnected");
+        return;
+      }
       console.error("addTask failed", err);
       if (err.response?.status === 429) {
         setError('Too many requests — slow down a bit!');
@@ -300,6 +450,17 @@ export const BoardProvider = ({ children }) => {
         );
         return;
       }
+      if ((typeof navigator !== "undefined" && !navigator.onLine) || String(id).startsWith("offline-")) {
+        enqueueMutation({ type: "update", id, updates });
+        setAllTasks((prev) => {
+          const next = prev.map((t) =>
+            t._id === id ? { ...t, ...updates, updatedAt: new Date().toISOString() } : t,
+          );
+          cacheTasksSnapshot(next);
+          return next;
+        });
+        return;
+      }
       const { data } = await axios.put(
         `/api/v1/tasks/${id}`,
         updates,
@@ -307,6 +468,11 @@ export const BoardProvider = ({ children }) => {
       );
       setAllTasks((prev) => prev.map((t) => (t._id === id ? data : t)));
     } catch (err) {
+      if (isOfflineOrNetworkError(err)) {
+        enqueueMutation({ type: "update", id, updates });
+        setAllTasks((prev) => prev.map((t) => (t._id === id ? { ...t, ...updates } : t)));
+        return;
+      }
       console.error("updateTask failed:", err);
       throw err;
     }
@@ -318,9 +484,23 @@ export const BoardProvider = ({ children }) => {
         setAllTasks((prev) => prev.filter((t) => t._id !== id));
         return;
       }
+      if ((typeof navigator !== "undefined" && !navigator.onLine) || String(id).startsWith("offline-")) {
+        enqueueMutation({ type: "delete", id });
+        setAllTasks((prev) => {
+          const next = prev.filter((t) => t._id !== id);
+          cacheTasksSnapshot(next);
+          return next;
+        });
+        return;
+      }
       await axios.delete(`/api/v1/tasks/${id}`, authHeaders());
       setAllTasks((prev) => prev.filter((t) => t._id !== id));
     } catch (err) {
+      if (isOfflineOrNetworkError(err)) {
+        enqueueMutation({ type: "delete", id });
+        setAllTasks((prev) => prev.filter((t) => t._id !== id));
+        return;
+      }
       console.error("deleteTask failed:", err);
       throw err;
     }
@@ -421,6 +601,12 @@ export const BoardProvider = ({ children }) => {
   const tasks = useMemo(() => {
     let filtered = Array.isArray(allTasks) ? allTasks : [];
 
+    if (activeProjectId === "personal") {
+      filtered = filtered.filter((task) => !task.project);
+    } else if (activeProjectId && activeProjectId !== "all") {
+      filtered = filtered.filter((task) => String(task.project) === String(activeProjectId));
+    }
+
     if (activeTag) {
       filtered = filtered.filter((task) => task.tags?.includes(activeTag));
     }
@@ -459,13 +645,19 @@ export const BoardProvider = ({ children }) => {
         snippets.includes(query)
       );
     });
-  }, [allTasks, searchQuery, activeTag]);
+  }, [allTasks, activeProjectId, searchQuery, activeTag]);
 
   return (
     <BoardContext.Provider
       value={{
         tasks,
         allTasks,
+        projects,
+        activeProjectId,
+        setActiveProjectId,
+        createProject,
+        joinProject,
+        deleteProject,
         activeSprint,
         loading,
         user,

@@ -14,6 +14,7 @@ import OfflineBanner from "./components/common/OfflineBanner";
 import IntroLoader from "./components/common/IntroLoader";
 import SharedBoard from "./pages/SharedBoard";
 import FocusRoom from "./pages/FocusRoom";
+import JoinProject from "./pages/JoinProject";
 
 const PrivateRoute = ({ children }) => {
   const { user } = useBoard();
@@ -31,6 +32,7 @@ const AppRoutes = () => (
     <Route path="/" element={<RootRoute />} />
     <Route path="/analytics" element={<PrivateRoute><Analytics /></PrivateRoute>}/>
     <Route path="/focus/:roomId" element={<PrivateRoute><FocusRoom /></PrivateRoute>} />
+    <Route path="/join/:inviteCode" element={<JoinProject />} />
     <Route path="/share/board/:token" element={<SharedBoard />} />
     <Route path="/task/:id" element={<PrivateRoute><TaskPage /></PrivateRoute>} />
     <Route path="/share/:shareId" element={<SharedTaskPage />} />

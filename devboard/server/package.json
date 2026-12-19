@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "nodemon index.js",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@google/genai": "^2.13.0",
@@ -18,7 +19,8 @@
     "jsonwebtoken": "^9.0.0",
     "mongoose": "^7.8.11",
     "morgan": "^1.10.1",
-    "socket.io": "^4.8.3"
+    "socket.io": "^4.8.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"

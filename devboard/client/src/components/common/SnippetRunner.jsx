@@ -1,12 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
+import { transform } from "sucrase";
 import { PlayIcon, XIcon } from "./Icons";
+import { runSqlSnippet } from "../../utils/sqlRunner";
 
 const RUNNABLE_JS = new Set(["javascript", "js"]);
+const RUNNABLE_TS = new Set(["typescript", "ts"]);
+const RUNNABLE_PYTHON = new Set(["python", "py"]);
+const RUNNABLE_SQL = new Set(["sql"]);
 const RUNNABLE_WEB = new Set(["html", "css"]);
 
 export const isRunnableLanguage = (lang = "") => {
   const key = String(lang).trim().toLowerCase();
-  return RUNNABLE_JS.has(key) || RUNNABLE_WEB.has(key);
+  return (
+    RUNNABLE_JS.has(key) ||
+    RUNNABLE_TS.has(key) ||
+    RUNNABLE_PYTHON.has(key) ||
+    RUNNABLE_SQL.has(key) ||
+    RUNNABLE_WEB.has(key)
+  );
 };
 
 const formatArg = (value) => {
@@ -55,6 +66,38 @@ const buildJsSrcDoc = (code, runId) => `<!doctype html>
 </body>
 </html>`;
 
+const buildPySrcDoc = (code, runId) => `<!doctype html>
+<html>
+<head><meta charset="utf-8" /></head>
+<body>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+(async () => {
+  const runId = ${JSON.stringify(runId)};
+  const logs = [];
+  const start = performance.now();
+  let error = null;
+  try {
+    if (typeof loadPyodide !== "function") {
+      throw new Error("Python runtime (Pyodide) could not load. Check internet connection.");
+    }
+    const pyodide = await loadPyodide();
+    pyodide.setStdout({ batched: (msg) => logs.push({ level: "log", text: msg }) });
+    pyodide.setStderr({ batched: (msg) => logs.push({ level: "error", text: msg }) });
+    const result = await pyodide.runPythonAsync(${JSON.stringify(code)});
+    if (result !== undefined && result !== null) {
+      logs.push({ level: "return", text: String(result) });
+    }
+  } catch (err) {
+    error = err && err.message ? err.message : String(err);
+  }
+  const durationMs = Math.max(0, Math.round(performance.now() - start));
+  window.parent.postMessage({ source: "devboard-snippet-runner", runId, logs, error, durationMs }, "*");
+})();
+</script>
+</body>
+</html>`;
+
 const buildWebSrcDoc = (code, lang) => {
   if (String(lang).toLowerCase() === "css") {
     return `<!doctype html>
@@ -65,13 +108,17 @@ const buildWebSrcDoc = (code, lang) => {
 };
 
 /**
- * Runs JS or HTML/CSS snippets inside an isolated sandboxed iframe
- * (without allow-same-origin) and displays captured console output or live DOM preview.
+ * Runs JavaScript, TypeScript, Python (Pyodide WASM), SQL, or HTML/CSS snippets
+ * safely inside an isolated sandboxed context and displays console output or DOM preview.
  */
 const SnippetRunner = ({ code = "", language = "javascript", onClose }) => {
   const lang = String(language || "javascript").trim().toLowerCase();
   const isJs = RUNNABLE_JS.has(lang);
+  const isTs = RUNNABLE_TS.has(lang);
+  const isPy = RUNNABLE_PYTHON.has(lang);
+  const isSql = RUNNABLE_SQL.has(lang);
   const isWeb = RUNNABLE_WEB.has(lang);
+  const usesIframeConsole = isJs || isTs || isPy;
 
   const [runState, setRunState] = useState({
     logs: [],
@@ -94,6 +141,46 @@ const SnippetRunner = ({ code = "", language = "javascript", onClose }) => {
         runId: nextRunId,
         srcDoc: buildJsSrcDoc(code, nextRunId),
       });
+    } else if (isTs) {
+      try {
+        const compiled = transform(code, { transforms: ["typescript"] }).code;
+        setRunState({
+          logs: [],
+          error: null,
+          durationMs: null,
+          running: true,
+          runId: nextRunId,
+          srcDoc: buildJsSrcDoc(compiled, nextRunId),
+        });
+      } catch (err) {
+        setRunState({
+          logs: [],
+          error: `TypeScript Error: ${err.message}`,
+          durationMs: 0,
+          running: false,
+          runId: nextRunId,
+          srcDoc: "",
+        });
+      }
+    } else if (isPy) {
+      setRunState({
+        logs: [],
+        error: null,
+        durationMs: null,
+        running: true,
+        runId: nextRunId,
+        srcDoc: buildPySrcDoc(code, nextRunId),
+      });
+    } else if (isSql) {
+      const sqlResult = runSqlSnippet(code);
+      setRunState({
+        logs: sqlResult.logs,
+        error: sqlResult.error,
+        durationMs: sqlResult.durationMs,
+        running: false,
+        runId: nextRunId,
+        srcDoc: "",
+      });
     } else if (isWeb) {
       setRunState({
         logs: [],
@@ -112,7 +199,7 @@ const SnippetRunner = ({ code = "", language = "javascript", onClose }) => {
   }, [code, lang]);
 
   useEffect(() => {
-    if (!isJs) return undefined;
+    if (!usesIframeConsole) return undefined;
     const onMessage = (event) => {
       const data = event.data;
       if (
@@ -132,9 +219,19 @@ const SnippetRunner = ({ code = "", language = "javascript", onClose }) => {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [isJs, runState.runId]);
+  }, [usesIframeConsole, runState.runId]);
 
-  if (!isJs && !isWeb) return null;
+  if (!isRunnableLanguage(lang)) return null;
+
+  const modeLabel = isWeb
+    ? "Live Preview"
+    : isTs
+      ? "TypeScript Sandbox"
+      : isPy
+        ? "Python WASM Sandbox"
+        : isSql
+          ? "In-Browser SQL"
+          : "Console Output";
 
   return (
     <div
@@ -144,8 +241,8 @@ const SnippetRunner = ({ code = "", language = "javascript", onClose }) => {
       <div className="flex items-center justify-between px-2.5 py-1 bg-zinc-900/90 border-b border-zinc-800/80 text-[10px]">
         <div className="flex items-center gap-2 text-zinc-400">
           <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          <span>{isWeb ? "Live Preview" : "Console Output"}</span>
-          {runState.durationMs !== null && isJs && (
+          <span>{modeLabel}</span>
+          {runState.durationMs !== null && !isWeb && (
             <span className="text-zinc-500">({runState.durationMs}ms)</span>
           )}
         </div>
@@ -181,22 +278,26 @@ const SnippetRunner = ({ code = "", language = "javascript", onClose }) => {
         />
       ) : (
         <>
-          <iframe
-            ref={iframeRef}
-            title="Snippet JS sandbox"
-            sandbox="allow-scripts"
-            srcDoc={runState.srcDoc}
-            className="hidden"
-          />
+          {usesIframeConsole && runState.srcDoc && (
+            <iframe
+              ref={iframeRef}
+              title="Snippet execution sandbox"
+              sandbox="allow-scripts"
+              srcDoc={runState.srcDoc}
+              className="hidden"
+            />
+          )}
           <div className="p-2.5 max-h-36 overflow-y-auto space-y-1 text-zinc-200">
             {runState.running && (
-              <p className="text-zinc-500">Running in sandbox...</p>
+              <p className="text-zinc-500">
+                {isPy ? "Loading Python WASM runtime..." : "Running in sandbox..."}
+              </p>
             )}
             {!runState.running &&
               runState.logs.length === 0 &&
               !runState.error && (
                 <p className="text-zinc-500 italic">
-                  Executed with no console output (use console.log(...) to inspect values)
+                  Executed with no console output
                 </p>
               )}
             {runState.logs.map((entry, idx) => (
@@ -209,7 +310,9 @@ const SnippetRunner = ({ code = "", language = "javascript", onClose }) => {
                       ? "text-amber-300"
                       : entry.level === "return"
                         ? "text-blue-300"
-                        : "text-emerald-300"
+                        : entry.level === "info"
+                          ? "text-zinc-400"
+                          : "text-emerald-300"
                 }`}
               >
                 <span className="text-zinc-600 mr-1.5">

@@ -13,6 +13,7 @@ const { Server } = require("socket.io");
 const { API_VERSION } = require("./config/constants");
 const responseTime = require("./middleware/responseTime");
 const User = require("./models/User");
+const Project = require("./models/Project");
 
 dotenv.config();
 
@@ -120,6 +121,7 @@ app.use(`${API_VERSION}/sprints`, require("./routes/sprints"));
 app.use(`${API_VERSION}/github`, require("./routes/github"));
 app.use(`${API_VERSION}/ai`, require("./routes/ai"));
 app.use(`${API_VERSION}/share`, require("./routes/share"));
+app.use(`${API_VERSION}/projects`, require("./routes/projects"));
 
 // Backward compatibility aliases
 app.use("/api/auth", require("./routes/auth"));
@@ -128,6 +130,7 @@ app.use("/api/sprints", require("./routes/sprints"));
 app.use("/api/github", require("./routes/github"));
 app.use("/api/ai", require("./routes/ai"));
 app.use("/api/share", require("./routes/share"));
+app.use("/api/projects", require("./routes/projects"));
 
 // Health check — no auth required
 app.get(`${API_VERSION}/health`, (req, res) => {
@@ -189,9 +192,21 @@ io.use(async (socket, next) => {
   }
 });
 
-io.on("connection", (socket) => {
+io.on("connection", async (socket) => {
   console.log("client connected:", socket.id);
   socket.join(`user:${socket.userId}`);
+  try {
+    const projects = await Project.find({
+      $or: [{ owner: socket.userId }, { "members.user": socket.userId }],
+    })
+      .select("_id")
+      .lean();
+    for (const p of projects) {
+      socket.join(`project:${p._id}`);
+    }
+  } catch {
+    // Non-fatal if project lookup fails on handshake
+  }
   onlineSockets.add(socket.id);
   io.emit("users:online", onlineSockets.size);
 

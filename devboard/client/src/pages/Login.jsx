@@ -71,12 +71,20 @@ const Login = () => {
         localStorage.setItem("devboard_pending_clone", cloneParam);
       } catch {}
     }
+    const joinParam = searchParams.get("join");
+    if (joinParam) {
+      try {
+        localStorage.setItem("devboard_pending_join", joinParam);
+      } catch {}
+    }
   }, [searchParams]);
 
   const finishAuth = async (authPayload) => {
     let pendingClone = null;
+    let pendingJoin = null;
     try {
       pendingClone = localStorage.getItem("devboard_pending_clone");
+      pendingJoin = localStorage.getItem("devboard_pending_join");
     } catch {}
 
     if (pendingClone && authPayload?.token) {
@@ -91,6 +99,22 @@ const Login = () => {
       } finally {
         try {
           localStorage.removeItem("devboard_pending_clone");
+        } catch {}
+      }
+    }
+
+    if (pendingJoin && authPayload?.token) {
+      try {
+        await axios.post(
+          `/api/v1/projects/join/${pendingJoin}`,
+          {},
+          { headers: { Authorization: `Bearer ${authPayload.token}` } }
+        );
+      } catch {
+        // Ignore invalid invite on login
+      } finally {
+        try {
+          localStorage.removeItem("devboard_pending_join");
         } catch {}
       }
     }

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^16.3.0",
@@ -19,7 +20,8 @@
     "react-router-dom": "^6.16.0",
     "react-syntax-highlighter": "^15.5.0",
     "react-toastify": "^11.1.0",
-    "socket.io-client": "^4.8.3"
+    "socket.io-client": "^4.8.3",
+    "sucrase": "^3.35.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.0.4",

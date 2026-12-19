@@ -2,8 +2,19 @@ const crypto = require("crypto");
 const express = require("express");
 const router = express.Router();
 const Task = require("../models/Task");
+const Project = require("../models/Project");
 const { protect } = require("../middleware/auth");
+const { validateBody, taskCreateSchema } = require("../middleware/validate");
 const { canAccessTask, emitToTaskUsers } = require("../utils/taskRoom");
+
+const getMemberProjectIds = async (userId) => {
+  const projects = await Project.find({
+    $or: [{ owner: userId }, { "members.user": userId }],
+  })
+    .select("_id")
+    .lean();
+  return projects.map((p) => p._id);
+};
 
 /** Best-effort outgoing webhook POST (Zapier / n8n / custom tools). */
 const fireWebhook = async (url, payload) => {
@@ -29,12 +40,21 @@ const broadcastActivity = (req, task, action, taskTitle) => {
   });
 };
 
-// GET /api/tasks — get all tasks belonging to the signed-in user's workspace
+// GET /api/tasks — get all tasks belonging to the signed-in user's personal or shared workspaces
 router.get("/", protect, async (req, res) => {
   try {
-    const tasks = await Task.find({
-      $or: [{ owner: req.user._id }, { assignee: req.user._id }],
-    })
+    const projectIds = await getMemberProjectIds(req.user._id);
+    const filter = projectIds.length
+      ? {
+          $or: [
+            { owner: req.user._id },
+            { assignee: req.user._id },
+            { project: { $in: projectIds } },
+          ],
+        }
+      : { $or: [{ owner: req.user._id }, { assignee: req.user._id }] };
+
+    const tasks = await Task.find(filter)
       .populate("assignee", "name email avatar")
       .populate("assigneeHistory.user", "name email avatar")
       .sort("order");
@@ -109,7 +129,7 @@ router.post("/pause", protect, async (req, res) => {
     let task = null;
     if (taskId) {
       const candidate = await Task.findById(taskId);
-      if (candidate && canAccessTask(candidate, req.user._id)) {
+      if (candidate && (await canAccessTask(candidate, req.user._id))) {
         task = candidate;
       }
     }
@@ -187,7 +207,7 @@ router.get("/resume/latest", protect, async (req, res) => {
 router.get("/:id", protect, async (req, res) => {
   try {
     const existing = await Task.findById(req.params.id);
-    if (!existing || !canAccessTask(existing, req.user._id)) {
+    if (!existing || !(await canAccessTask(existing, req.user._id))) {
       return res.status(404).json({ message: "Task not found" });
     }
 
@@ -214,13 +234,24 @@ router.get("/:id", protect, async (req, res) => {
 });
 
 // POST /api/tasks — create task
-router.post("/", protect, async (req, res) => {
+router.post("/", protect, validateBody(taskCreateSchema), async (req, res) => {
   try {
     const taskData = { ...req.body };
     delete taskData.seenBy;
     delete taskData.owner;
     delete taskData.isPublic;
     delete taskData.shareId;
+    if (taskData.project) {
+      const hasProj = await Project.exists({
+        _id: taskData.project,
+        $or: [{ owner: req.user._id }, { "members.user": req.user._id }],
+      });
+      if (!hasProj) {
+        return res.status(403).json({ message: "You do not have access to this project workspace" });
+      }
+    } else {
+      taskData.project = null;
+    }
     const task = await Task.create({
       ...taskData,
       owner: req.user._id,
@@ -239,7 +270,7 @@ router.post("/", protect, async (req, res) => {
 router.put("/:id", protect, async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
-    if (!task || !canAccessTask(task, req.user._id)) {
+    if (!task || !(await canAccessTask(task, req.user._id))) {
       return res.status(404).json({ message: "Task not found" });
     }
 
@@ -324,7 +355,7 @@ router.put("/:id", protect, async (req, res) => {
 router.delete("/:id", protect, async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
-    if (!task || !canAccessTask(task, req.user._id)) {
+    if (!task || !(await canAccessTask(task, req.user._id))) {
       return res.status(404).json({ message: "Task not found" });
     }
     await Task.findByIdAndDelete(req.params.id);
@@ -345,7 +376,7 @@ router.delete("/:id", protect, async (req, res) => {
 router.post("/:id/snippets", protect, async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
-    if (!task || !canAccessTask(task, req.user._id)) {
+    if (!task || !(await canAccessTask(task, req.user._id))) {
       return res.status(404).json({ message: "Task not found" });
     }
     task.snippets.push(req.body);
@@ -361,7 +392,7 @@ router.post("/:id/snippets", protect, async (req, res) => {
 router.patch("/:id/pomodoro", protect, async (req, res) => {
   try {
     const existing = await Task.findById(req.params.id);
-    if (!existing || !canAccessTask(existing, req.user._id)) {
+    if (!existing || !(await canAccessTask(existing, req.user._id))) {
       return res.status(404).json({ message: "Task not found" });
     }
     const task = await Task.findByIdAndUpdate(
@@ -380,7 +411,7 @@ router.patch("/:id/pomodoro", protect, async (req, res) => {
 router.post("/:id/share", protect, async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
-    if (!task || !canAccessTask(task, req.user._id)) {
+    if (!task || !(await canAccessTask(task, req.user._id))) {
       return res.status(404).json({ message: "Task not found" });
     }
 

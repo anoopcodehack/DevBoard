@@ -261,8 +261,16 @@ const Dashboard = () => {
     activeTag,
     setActiveTag,
     recentActivity,
+    projects,
+    activeProjectId,
+    setActiveProjectId,
+    createProject,
   } = useBoard();
   const navigate = useNavigate();
+  const [showProjectModal, setShowProjectModal] = useState(false);
+  const [newProjectName, setNewProjectName] = useState("");
+  const [newProjectDesc, setNewProjectDesc] = useState("");
+  const [creatingProject, setCreatingProject] = useState(false);
   const { stars, loading: starsLoading } = useGithubStars();
   const [shareToken, setShareToken] = useState(null);
   const [shareRawToken, setShareRawToken] = useState(null);
@@ -1081,6 +1089,7 @@ const Dashboard = () => {
         setShowGithubImport(false);
         setShowWebhookSettings(false);
         setShowShareModal(false);
+        setShowProjectModal(false);
         return;
       }
       const target = e.target;
@@ -2036,6 +2045,53 @@ ${stuck
             <LayersIcon className="w-3.5 h-3.5" />
             <span className="hidden xl:inline">Workspaces</span>
           </button>
+
+          {/* Multi-Project Team Switcher */}
+          <div className="inline-flex items-center gap-1 bg-zinc-100 border border-zinc-200 rounded-lg px-1.5 py-0.5 text-xs font-mono-code">
+            <select
+              value={activeProjectId}
+              onChange={(e) => setActiveProjectId(e.target.value)}
+              aria-label="Switch project workspace"
+              title="Switch between All Boards, Personal, and Shared Team Projects"
+              className="bg-transparent text-zinc-800 text-[11px] font-medium focus:outline-none cursor-pointer max-w-[125px] truncate"
+            >
+              <option value="all">All Boards</option>
+              <option value="personal">Personal</option>
+              {projects.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setShowProjectModal(true)}
+              title="Create shared team project workspace"
+              className="px-1 text-zinc-600 hover:text-black font-bold"
+            >
+              +
+            </button>
+            {(() => {
+              const activeProj = projects.find(
+                (p) => String(p._id) === String(activeProjectId)
+              );
+              if (!activeProj?.inviteCode) return null;
+              return (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = `${window.location.origin}/join/${activeProj.inviteCode}`;
+                    await copyText(url);
+                    toast.success(`Copied invite link for "${activeProj.name}"`);
+                  }}
+                  title="Copy team invite link"
+                  className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 text-[10px]"
+                >
+                  Invite
+                </button>
+              );
+            })()}
+          </div>
           <div className="h-4 w-[1px] bg-zinc-200" />
           {/* XP & Level Widget */}
           <XPWidget {...gamification} />
@@ -3506,6 +3562,97 @@ ${stuck
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Shared Project Workspace Modal */}
+      {showProjectModal && (
+        <div
+          className="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowProjectModal(false);
+          }}
+        >
+          <div className="modal-panel bg-white border border-zinc-200 rounded-2xl w-full max-w-sm overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50">
+              <h3 className="font-semibold text-zinc-900 text-xs uppercase tracking-wider font-mono-code">
+                New Team Project Workspace
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowProjectModal(false)}
+                className="text-zinc-500 hover:text-zinc-900"
+              >
+                <XIcon className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newProjectName.trim() || creatingProject) return;
+                setCreatingProject(true);
+                try {
+                  const created = await createProject({
+                    name: newProjectName.trim(),
+                    description: newProjectDesc.trim(),
+                  });
+                  setActiveProjectId(created._id);
+                  setNewProjectName("");
+                  setNewProjectDesc("");
+                  setShowProjectModal(false);
+                  toast.success(`Created workspace "${created.name}"`);
+                } catch (err) {
+                  toast.error(err.response?.data?.message || "Could not create project");
+                } finally {
+                  setCreatingProject(false);
+                }
+              }}
+              className="p-5 space-y-3"
+            >
+              <div>
+                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  Project Name
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  required
+                  value={newProjectName}
+                  onChange={(e) => setNewProjectName(e.target.value)}
+                  placeholder="e.g. Backend API or Hackathon"
+                  className="w-full bg-zinc-50 border border-zinc-300 rounded-lg px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  Description (optional)
+                </label>
+                <input
+                  type="text"
+                  value={newProjectDesc}
+                  onChange={(e) => setNewProjectDesc(e.target.value)}
+                  placeholder="Shared team board"
+                  className="w-full bg-zinc-50 border border-zinc-300 rounded-lg px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowProjectModal(false)}
+                  className="px-3 py-1.5 text-xs text-zinc-600 hover:text-zinc-900"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingProject || !newProjectName.trim()}
+                  className="btn-tactile px-4 py-1.5 rounded-lg bg-black hover:bg-zinc-800 text-white text-xs font-mono-code disabled:opacity-50"
+                >
+                  {creatingProject ? "Creating..." : "Create Project"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

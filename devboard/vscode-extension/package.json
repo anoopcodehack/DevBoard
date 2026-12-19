@@ -1,0 +1,48 @@
+{
+  "name": "devboard-vscode",
+  "displayName": "DevBoard — Developer Kanban & Context Sync",
+  "description": "Show your active #DB-xxxx task in the status bar, save Pause/Resume context snapshots, and turn editor selections or stack traces into DevBoard cards without leaving VS Code.",
+  "version": "1.2.0",
+  "publisher": "anoopcodehack",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "devboard.pauseContext",
+        "title": "DevBoard: Pause & Save Context Snapshot"
+      },
+      {
+        "command": "devboard.captureSelection",
+        "title": "DevBoard: Send Selection as Task / Bug Card"
+      },
+      {
+        "command": "devboard.refreshTask",
+        "title": "DevBoard: Refresh Active Card"
+      },
+      {
+        "command": "devboard.configure",
+        "title": "DevBoard: Configure URL & API Token"
+      }
+    ],
+    "configuration": {
+      "title": "DevBoard",
+      "properties": {
+        "devboard.apiUrl": {
+          "type": "string",
+          "default": "http://localhost:5000",
+          "description": "DevBoard backend base URL"
+        },
+        "devboard.token": {
+          "type": "string",
+          "default": "",
+          "description": "Personal DevBoard API token (db_live_...)"
+        }
+      }
+    }
+  }
+}

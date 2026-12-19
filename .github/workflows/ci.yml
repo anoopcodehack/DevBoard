@@ -34,6 +34,9 @@ jobs:
       - name: Install client dependencies
         run: npm ci
 
+      - name: Run client unit tests
+        run: npm test
+
       - name: Build client
         run: npm run build
 
@@ -55,9 +58,9 @@ jobs:
       - name: Install server dependencies
         run: npm ci
 
-      # There is no server test suite yet. Parsing every module still catches
-      # the kind of breakage that only shows up at require time — a stray
-      # bracket, a bad import path — without needing a database.
+      - name: Run server unit tests
+        run: npm test
+
       - name: Check server syntax
         run: |
           find . -path ./node_modules -prune -o -name '*.js' -print0 \

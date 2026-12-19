@@ -4,6 +4,7 @@ const router = express.Router();
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { protect } = require("../middleware/auth");
+const { validateBody, registerSchema, loginSchema } = require("../middleware/validate");
 const { seedStarterTasks } = require("../utils/seedStarterTasks");
 
 const oauthOneTimeCodes = new Map();
@@ -96,8 +97,8 @@ const generateToken = (id, tokenVersion) =>
   });
 
 // POST /api/auth/register
-router.post("/register", async (req, res) => {
-  const { name, email, password } = req.body;
+router.post("/register", validateBody(registerSchema), async (req, res) => {
+  const { name, email, password } = req.validatedBody;
   const normalizedEmail = normalizeEmail(email);
 
   try {
@@ -128,8 +129,8 @@ router.post("/register", async (req, res) => {
 });
 
 // POST /api/auth/login
-router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
+router.post("/login", validateBody(loginSchema), async (req, res) => {
+  const { email, password } = req.validatedBody;
   const normalizedEmail = normalizeEmail(email);
 
   try {

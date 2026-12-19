@@ -9,7 +9,8 @@
   "scripts": {
     "install:all": "npm install && cd server && npm install && cd ../client && npm install",
     "dev": "concurrently \"cd server && npm run dev\" \"cd client && npm run dev\"",
-    "start": "cd server && npm start"
+    "start": "cd server && npm start",
+    "test": "npm --prefix server test && npm --prefix client test"
   },
   "devDependencies": {
     "concurrently": "^8.2.0"
