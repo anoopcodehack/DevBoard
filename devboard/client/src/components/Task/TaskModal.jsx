@@ -1198,6 +1198,18 @@ ${task.snippets
             <label className="text-xs text-[var(--text-secondary)] mb-1.5 block">
               Private Notes
             </label>
+            <div className="flex justify-end items-center gap-2 text-[10px] font-mono-code text-[var(--text-muted)]">
+              {form.notes.length > 0 && (
+                <button
+                type="button"
+                onClick={() => setForm({ ...form, notes: "" })}
+                className="text-rose-500 hover:text-rose-700"
+                >
+                  Clear
+                </button>
+              )}
+              <span>{form.notes.length} chars</span>
+            </div>
             <textarea
               placeholder="Private notes (only visible to you)"
               value={form.notes}
