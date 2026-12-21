@@ -67,6 +67,8 @@ const Heatmap = () => {
     return `${count} task${count === 1 ? "" : "s"} completed on ${label}`;
   };
 
+  const todayKey = formatDateKey(new Date());
+
   return (
     <div className="px-5 py-2.5 bg-white border-b border-zinc-200 transition-all select-none">
       <div className="flex items-center justify-between">
@@ -107,6 +109,7 @@ const Heatmap = () => {
                   const isFuture = day > new Date();
                   const key = formatDateKey(day);
                   const count = countsByDate[key] || 0;
+                  const isToday = key === todayKey;
 
                   return (
                     <div
@@ -118,7 +121,7 @@ const Heatmap = () => {
                       title={isFuture ? undefined : formatTooltip(day, count)}
                       className={`w-2.5 h-2.5 rounded-[2px] transition-colors ${
                         isFuture ? "bg-transparent" : getColorClass(count)
-                      }`}
+                      } ${isToday ? "ring-1 ring-zinc-900 ring-offset-1" : ""}`}
                     />
                   );
                 })}
