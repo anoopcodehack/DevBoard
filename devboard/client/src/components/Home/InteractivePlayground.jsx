@@ -212,7 +212,9 @@ const cliCmd =
                 <button
                   type="button"
                   onClick={handleParse}
-                  className="btn-tactile px-3 py-1 rounded-lg bg-black text-white text-xs font-mono-code"
+                  disabled={!traceText.trim()}
+                  title={!traceText.trim() ? "Paste a stack trace first" : "Convert stack trace into a bug card"}
+                  className="btn-tactile px-3 py-1 rounded-lg bg-black text-white text-xs font-mono-code disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Parse Error → Card
                 </button>
