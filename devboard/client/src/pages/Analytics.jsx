@@ -253,31 +253,41 @@ const Analytics = () => {
             </div>
 
             <div className="space-y-4">
-              {priorityData.map(({ priority, average, count }) => (
-                <div
-                  key={priority}
-                  className="flex items-center justify-between gap-4 border-b border-zinc-100 pb-3.5 last:border-0"
-                >
-                  <div>
-                    <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-mono-code uppercase font-semibold border ${
-                      priority === "high"
-                        ? "bg-rose-50 text-rose-700 border-rose-200"
-                        : priority === "medium"
-                        ? "bg-amber-50 text-amber-800 border-amber-200"
-                        : "bg-blue-50 text-blue-700 border-blue-200"
-                    }`}>
-                      {priority} priority
-                    </span>
-                    <p className="text-[11px] font-mono-code text-zinc-500 mt-1">
-                      {count} completed {count === 1 ? "task" : "tasks"}
+            {completedTasks.length === 0 ? (
+              <div className="border border-dashed border-zinc-200 rounded-xl py-10 px-4 text-center bg-zinc-50/70">
+                <p className="text-xs font-mono-code text-zinc-600">
+                  Complete tasks to measure resolution cycle time by priority.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {priorityData.map(({ priority, average, count }) => (
+                  <div
+                    key={priority}
+                    className="flex items-center justify-between gap-4 border-b border-zinc-100 pb-3.5 last:border-0"
+                  >
+                    <div>
+                      <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-mono-code uppercase font-semibold border ${
+                        priority === "high"
+                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                          : priority === "medium"
+                          ? "bg-amber-50 text-amber-800 border-amber-200"
+                          : "bg-blue-50 text-blue-700 border-blue-200"
+                      }`}>
+                        {priority} priority
+                      </span>
+                      <p className="text-[11px] font-mono-code text-zinc-500 mt-1">
+                        {count} completed {count === 1 ? "task" : "tasks"}
+                      </p>
+                    </div>
+  
+                    <p className="text-xs font-mono-code font-semibold text-zinc-900">
+                      {average === null ? "No data" : formatDuration(average)}
                     </p>
                   </div>
-
-                  <p className="text-xs font-mono-code font-semibold text-zinc-900">
-                    {average === null ? "No data" : formatDuration(average)}
-                  </p>
-                </div>
-              ))}
+                ))}
+              </div>
+            )}
             </div>
           </section>
         </div>
