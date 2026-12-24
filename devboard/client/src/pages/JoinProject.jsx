@@ -35,6 +35,17 @@ const JoinProject = () => {
     };
   }, [inviteCode]);
 
+  useEffect(() => {
+    if (preview?.name) {
+      document.title = `Join "${preview.name}" — DevBoard`;    
+    } else if (error) {
+      document.title = "Invite Unavailable — DevBoard";
+    }
+    return () => {
+      document.title = "DevBoard — Developer Kanban & Workspaces";
+    };
+  }, [preview?.name, error]);
+
   const handleJoin = async () => {
     if (!user) {
       navigate(`/login?mode=signup&join=${inviteCode}`);
