@@ -399,6 +399,16 @@ const SharedBoard = () => {
                       <span className="px-2 py-0.5 rounded text-[10px] font-mono-code uppercase bg-zinc-100 border border-zinc-200 text-zinc-700">
                         {STATUS_LABELS[task.status] || task.status}
                       </span>
+                      {task.pattern && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono-code uppercase bg-indigo-50 border border-indigo-200 text-indigo-700">
+                          {task.pattern}
+                        </span>
+                      )}
+                      {task.complexity && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono-code uppercase bg-amber-50 border border-amber-200 text-amber-800">
+                          {task.complexity}
+                        </span>
+                      )}
                     </div>
                   </div>
 
