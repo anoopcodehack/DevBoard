@@ -37,11 +37,14 @@ const FocusRoom = () => {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    document.title = `Co-Focus Room (${roomId}) — DevBoard`;
+    const prefix = timer.isRunning
+      ? `${formatClock(timer.secondsLeft)} · ${timer.isBreak ? "Break" : "Focus"} · `
+      : "";
+    document.title = `${prefix}Co-Focus Room (${roomId}) — DevBoard`;
     return () => {
       document.title = "DevBoard — Developer Workspace";
     };
-  }, [roomId]);
+  }, [roomId, timer.isRunning, timer.isBreak, timer.secondsLeft]);
 
   useEffect(() => {
     if (!user?.token || user.token === "mock-token") return;
