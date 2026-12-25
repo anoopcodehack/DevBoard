@@ -127,6 +127,7 @@ const CampusHub = () => {
     }
   }, [snippetTasks, selectedLabTaskId]);
 
+  const [dsaFilter, setDsaFilter] = useState("all");
   const dsaTasks = useMemo(() => allTasks.filter(isDsaTask), [allTasks]);
   const dueRevisions = useMemo(
     () =>
@@ -135,6 +136,15 @@ const CampusHub = () => {
       ),
     [dsaTasks],
   );
+  const masteredDsaCount = useMemo(
+    () => dsaTasks.filter((t) => t.status === "done").length,
+    [dsaTasks],
+  );
+  const visibleDsaTasks = useMemo(() => {
+    if (dsaFilter === "due") return dueRevisions;
+    if (dsaFilter === "mastered") return dsaTasks.filter((t) => t.status === "done");
+    return dsaTasks;
+  }, [dsaFilter, dsaTasks, dueRevisions]);
   const deadlineTasks = useMemo(() => {
     return allTasks
       .filter((t) => t.dueDate && t.status !== "done")
@@ -511,86 +521,118 @@ const CampusHub = () => {
                   </button>
                 </div>
               ) : (
-                dsaTasks.map((task) => {
-                  const dueNow = task.status !== "done" && isRevisionDue(task.revisionAt);
-                  const mastered = task.status === "done";
-                  return (
-                    <div
-                      key={task._id}
-                      className="bg-white border border-zinc-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                          {mastered ? (
-                            <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              Mastered
-                            </span>
-                          ) : dueNow ? (
-                            <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
-                              Revise Today
-                            </span>
-                          ) : task.revisionAt ? (
-                            <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
-                              Revise {new Date(task.revisionAt).toLocaleDateString()}
-                            </span>
-                          ) : null}
-                          {task.pattern && (
-                            <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-200">
-                              {task.pattern}
-                            </span>
-                          )}
-                          {task.complexity && (
-                            <span className="text-[10px] font-mono-code text-zinc-500">
-                              {task.complexity}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Link
-                            to={`/task/${task._id}`}
-                            className="text-sm font-semibold text-zinc-900 hover:underline truncate"
-                          >
-                            {task.title}
-                          </Link>
-                          {task.problemUrl && (
-                            <a
-                              href={task.problemUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-zinc-400 hover:text-black shrink-0"
-                              title="Open external problem URL"
-                            >
-                              <ExternalLinkIcon className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                        {[1, 3, 7].map((d) => (
-                          <button
-                            key={d}
-                            type="button"
-                            onClick={() => handleScheduleRevision(task, d)}
-                            className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-[11px] font-mono-code text-zinc-800 border border-zinc-200 transition"
-                          >
-                            +{d}d
-                          </button>
-                        ))}
-                        {!mastered && (
-                          <button
-                            type="button"
-                            onClick={() => handleMarkMastered(task)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[11px] font-mono-code text-white flex items-center gap-1 transition"
-                          >
-                            <CheckIcon className="w-3 h-3" />
-                            <span>Mastered</span>
-                          </button>
-                        )}
-                      </div>
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { id: "all", label: `All (${dsaTasks.length})` },
+                      { id: "due", label: `Due Today (${dueRevisions.length})` },
+                      { id: "mastered", label: `Mastered (${masteredDsaCount})` },
+                    ].map((pill) => (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => setDsaFilter(pill.id)}
+                        className={`px-3 py-1 rounded-full text-[11px] font-mono-code border transition ${
+                          dsaFilter === pill.id
+                            ? "bg-black text-white border-black"
+                            : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50"
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    ))}
+                  </div>
+                  {visibleDsaTasks.length === 0 ? (
+                    <div className="bg-white border border-dashed border-zinc-300 rounded-2xl p-6 text-center">
+                      <p className="text-xs text-zinc-500">
+                        {dsaFilter === "due"
+                          ? "No DSA revisions due today."
+                          : "No mastered DSA problems yet."}
+                      </p>
                     </div>
-                  );
-                })
+                  ) : (
+                    visibleDsaTasks.map((task) => {
+                      const dueNow = task.status !== "done" && isRevisionDue(task.revisionAt);
+                      const mastered = task.status === "done";
+                      return (
+                        <div
+                          key={task._id}
+                          className="bg-white border border-zinc-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                              {mastered ? (
+                                <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Mastered
+                                </span>
+                              ) : dueNow ? (
+                                <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                                  Revise Today
+                                </span>
+                              ) : task.revisionAt ? (
+                                <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
+                                  Revise {new Date(task.revisionAt).toLocaleDateString()}
+                                </span>
+                              ) : null}
+                              {task.pattern && (
+                                <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-200">
+                                  {task.pattern}
+                                </span>
+                              )}
+                              {task.complexity && (
+                                <span className="text-[10px] font-mono-code text-zinc-500">
+                                  {task.complexity}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Link
+                                to={`/task/${task._id}`}
+                                className="text-sm font-semibold text-zinc-900 hover:underline truncate"
+                              >
+                                {task.title}
+                              </Link>
+                              {task.problemUrl && (
+                                <a
+                                  href={task.problemUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-zinc-400 hover:text-black shrink-0"
+                                  title="Open external problem URL"
+                                >
+                                  <ExternalLinkIcon className="w-3.5 h-3.5" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            {[1, 3, 7].map((d) => (
+                              <button
+                                key={d}
+                                type="button"
+                                onClick={() => handleScheduleRevision(task, d)}
+                                className="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-[11px] font-mono-code text-zinc-800 border border-zinc-200 transition"
+                              >
+                                +{d}d
+                              </button>
+                            ))}
+                            {!mastered && (
+                              <button
+                                type="button"
+                                onClick={() => handleMarkMastered(task)}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[11px] font-mono-code text-white flex items-center gap-1 transition"
+                              >
+                                <CheckIcon className="w-3 h-3" />
+                                <span>Mastered</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </>
               )}
             </div>
           </div>
