@@ -3013,6 +3013,12 @@ ${stuck
                 </kbd>
               </div>
               <div className="flex items-center justify-between">
+                <span className="text-zinc-600">Quick capture paste</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
+                  Ctrl V
+                </kbd>
+              </div>
+              <div className="flex items-center justify-between">
                 <span className="text-zinc-600">Search tasks</span>
                 <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
                   /
@@ -3034,6 +3040,12 @@ ${stuck
                 <span className="text-zinc-600">Set priority (in modal)</span>
                 <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
                   1 / 2 / 3
+                </kbd>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-600">Reset board zoom (100%)</span>
+                <kbd className="bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded text-zinc-800">
+                  Ctrl 0
                 </kbd>
               </div>
               <div className="flex items-center justify-between">
