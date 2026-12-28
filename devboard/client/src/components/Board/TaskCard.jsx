@@ -784,6 +784,20 @@ const TaskCard = ({
                 <EditIcon className="w-3.5 h-3.5 text-zinc-500" />
                 <span>Edit</span>
               </button>
+              {onStartFlow && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    closeContextMenu();
+                    onStartFlow(task);
+                  }}
+                  className="w-full px-3 py-1.5 text-left text-indigo-700 hover:bg-indigo-50 flex items-center gap-2 transition"
+                >
+                  <TargetIcon className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Start Flow Mode</span>
+                </button>
+              )}
 <button
 onClick={async (e) => {
 e.stopPropagation();
