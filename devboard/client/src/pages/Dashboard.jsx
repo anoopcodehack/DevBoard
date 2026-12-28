@@ -1856,6 +1856,16 @@ ${stuck
       run: () => document.getElementById("board-search-input")?.focus(),
     },
     {
+      id: "campus-hub",
+      label: "Open Campus Hub (DSA & Lab PDF)",
+      run: () => navigate("/campus"),
+    },
+    {
+      id: "analytics",
+      label: "Open Workspace Analytics",
+      run: () => navigate("/analytics"),
+    },
+    {
       id: "focus",
       label: focusMode ? "Exit focus mode" : "Enter focus mode",
       run: () => setFocusMode((v) => !v),
