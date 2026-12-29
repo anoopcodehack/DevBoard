@@ -383,6 +383,11 @@ const TaskCard = ({
                   {task.pattern}
                 </span>
               )}
+              {task.complexity && (
+              <span className="text-[10px] font-mono-code text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded">
+                  {task.complexity}
+              </span>
+              )}
             </div>
 
             {/* Quick action buttons (always visible on touch devices, hover-reveal on desktop) */}
