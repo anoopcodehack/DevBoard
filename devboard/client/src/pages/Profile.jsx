@@ -564,7 +564,20 @@ const Profile = () => {
               <>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">GitHub Username</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-medium text-zinc-700">GitHub Username</label>
+                      {form.githubUsername?.trim() && (
+                        <a
+                          href={`https://github.com/${encodeURIComponent(form.githubUsername.trim())}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-mono-code text-zinc-500 hover:text-black inline-flex items-center gap-1"
+                        >
+                          <span>Open</span>
+                          <ExternalLinkIcon className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
                     <input
                       type="text"
                       placeholder="e.g. anoopcodehack"
@@ -574,7 +587,20 @@ const Profile = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">LeetCode Username</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-medium text-zinc-700">LeetCode Username</label>
+                      {form.leetcodeUsername?.trim() && (
+                        <a
+                          href={`https://leetcode.com/u/${encodeURIComponent(form.leetcodeUsername.trim())}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-mono-code text-zinc-500 hover:text-black inline-flex items-center gap-1"
+                        >
+                          <span>Open</span>
+                          <ExternalLinkIcon className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
                     <input
                       type="text"
                       placeholder="e.g. anoop_codes"
