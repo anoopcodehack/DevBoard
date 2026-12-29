@@ -57,7 +57,7 @@ const PRIORITY_BADGES = {
 };
 
 const STATUS_INDICATORS = {
-  backlog: "border-l-zinc-700",
+  backlog: "border-l-zinc-500",
   inprogress: "border-l-blue-500",
   review: "border-l-amber-500",
   done: "border-l-emerald-500",
@@ -112,9 +112,9 @@ const getComplexity = (task) => {
     return code ? sum + code.split("\n").length : sum;
   }, 0);
   if (!totalLines) return null;
-  if (totalLines < 20) return { label: "Quick review", color: "text-emerald-400", lines: totalLines };
-  if (totalLines < 50) return { label: "Medium review", color: "text-amber-400", lines: totalLines };
-  return { label: "Deep review", color: "text-red-400", lines: totalLines };
+  if (totalLines < 20) return { label: "Quick review", color: "text-emerald-700", lines: totalLines };
+  if (totalLines < 50) return { label: "Medium review", color: "text-amber-700", lines: totalLines };
+  return { label: "Deep review", color: "text-red-600", lines: totalLines };
 };
 
 const TaskCard = ({
@@ -654,7 +654,7 @@ const TaskCard = ({
                 <span
                   title={`${actualPomodoros} of ${estimatedPomodoros} sessions completed`}
                   className={`inline-flex items-center gap-1 ${
-                    actualPomodoros >= estimatedPomodoros ? "text-emerald-400 font-medium" : "text-zinc-400"
+                    actualPomodoros >= estimatedPomodoros ? "text-emerald-700 font-medium" : "text-zinc-600"
                   }`}
                 >
                   <TimerIcon className="w-2.5 h-2.5 text-zinc-500" />
@@ -694,7 +694,7 @@ const TaskCard = ({
 
               {/* Estimate badge */}
               {task.estimate && !estimatedPomodoros && (
-                <span className="inline-flex items-center gap-1 text-zinc-400">
+                <span className="inline-flex items-center gap-1 text-zinc-600">
                   <ClockIcon className="w-2.5 h-2.5 text-zinc-500" />
                   <span>{task.estimate}</span>
                 </span>
@@ -712,7 +712,7 @@ const TaskCard = ({
 
               {/* Age / Stale warning */}
               {isStale && (
-                <span className="text-amber-400 font-medium">stale</span>
+                <span className="text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.5 rounded font-medium">stale</span>
               )}
             </div>
 
@@ -728,7 +728,7 @@ const TaskCard = ({
               {task.assignee?.name && (
                 <div
                   title={`Assigned to ${task.assignee.name}`}
-                  className={`w-4 h-4 rounded-full ${getAvatarColor(task.assignee.name)} border border-zinc-900 flex items-center justify-center text-[8px] font-bold text-white shadow-sm`}
+                  className={`w-4 h-4 rounded-full ${getAvatarColor(task.assignee.name)} border border-white ring-1 ring-zinc-200 flex items-center justify-center text-[8px] font-bold text-white shadow-sm`}
                 >
                   {task.assignee.name[0].toUpperCase()}
                 </div>
