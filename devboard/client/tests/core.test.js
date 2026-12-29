@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { transform } from "sucrase";
 import { runSqlSnippet } from "../src/utils/sqlRunner.js";
 import { buildQuickCaptureTask } from "../src/utils/quickCapture.js";
@@ -117,6 +118,17 @@ test("homeTranslations covers all 6 languages completely", () => {
     assert.ok(t.hero.titleLine1);
     assert.equal(t.features.length, 6);
   }
+});
+
+test("empty search state renders only one Clear filters button", () => {
+  const boardSource = readFileSync(
+    new URL("../src/components/Board/KanbanBoard.jsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.equal(boardSource.match(/Clear filters/g)?.length, 1);
+  assert.ok(boardSource.includes("bg-zinc-900 hover:bg-zinc-800"));
+  assert.ok(!boardSource.includes("bg-zinc-800 hover:bg-zinc-700"));
 });
 
 test("studentUtils handles due countdowns, DSA revision scheduling, and escaped Lab PDF HTML", () => {
