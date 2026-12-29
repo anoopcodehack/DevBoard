@@ -668,7 +668,10 @@ const CampusHub = () => {
                 <label className="block text-xs font-medium text-zinc-700 mb-1">Select Task with Code</label>
                 <select
                   value={selectedLabTask?._id || ""}
-                  onChange={(e) => setSelectedLabTaskId(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedLabTaskId(e.target.value);
+                    setLabOutput("");
+                  }}
                   className="w-full bg-zinc-50 border border-zinc-300 rounded-lg px-3 py-2 text-xs text-zinc-900"
                 >
                   {snippetTasks.length === 0 ? (
@@ -697,16 +700,27 @@ const CampusHub = () => {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-medium text-zinc-700">Program Execution Output</label>
-                  {selectedLabTask?.snippets?.[0]?.language === "sql" && (
-                    <button
-                      type="button"
-                      onClick={handleAutoRunSqlForLab}
-                      className="text-[11px] font-mono-code text-sky-700 hover:underline flex items-center gap-1"
-                    >
-                      <TerminalIcon className="w-3 h-3" />
-                      <span>Run SQL & Fill Output</span>
-                    </button>
-                  )}
+                  <div className="flex items-center gap-3">
+                    {selectedLabTask?.snippets?.[0]?.language === "sql" && (
+                      <button
+                        type="button"
+                        onClick={handleAutoRunSqlForLab}
+                        className="text-[11px] font-mono-code text-sky-700 hover:underline flex items-center gap-1"
+                      >
+                        <TerminalIcon className="w-3 h-3" />
+                        <span>Run SQL & Fill Output</span>
+                      </button>
+                    )}
+                    {labOutput && (
+                      <button
+                        type="button"
+                        onClick={() => setLabOutput("")}
+                        className="text-[11px] font-mono-code text-zinc-500 hover:text-rose-600"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <textarea
                   rows={4}
