@@ -26,6 +26,13 @@ import {
   XIcon,
 } from "../components/common/Icons";
 
+const HEADLINE_PRESETS = [
+  "B.Tech CSE · MERN & DSA",
+  "Final Year · Placements",
+  "Backend & Systems",
+  "Open Source Contributor",
+];
+
 const Profile = () => {
   const { user, allTasks = [], updateUser, logout, logoutAll } = useBoard();
   const gamification = useXP(allTasks);
@@ -466,6 +473,26 @@ const Profile = () => {
                       onChange={(e) => setForm({ ...form, headline: e.target.value })}
                       className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-black"
                     />
+                    <div className="flex flex-wrap gap-1.5 mt-2" role="group" aria-label="Headline presets">
+                      {HEADLINE_PRESETS.map((preset) => {
+                        const active = form.headline === preset;
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setForm((prev) => ({ ...prev, headline: preset }))}
+                            className={`text-[10px] font-mono-code px-2 py-0.5 rounded-full border transition ${
+                              active
+                                ? "bg-black text-white border-black"
+                                : "bg-zinc-100 hover:bg-zinc-200 border-zinc-200 text-zinc-700"
+                            }`}
+                          >
+                            + {preset}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
