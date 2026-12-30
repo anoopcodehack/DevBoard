@@ -15,6 +15,8 @@ import {
   UsersIcon,
 } from "../components/common/Icons";
 
+const SPRINT_PRESETS = [15, 25, 45];
+
 const formatClock = (sec) => {
   const s = Math.max(0, Math.floor(sec));
   const mins = String(Math.floor(s / 60)).padStart(2, "0");
@@ -29,6 +31,7 @@ const FocusRoom = () => {
 
   const [participants, setParticipants] = useState([]);
   const [selectedTaskTitle, setSelectedTaskTitle] = useState("");
+  const [focusMinutes, setFocusMinutes] = useState(25);
   const [timer, setTimer] = useState({
     secondsLeft: 25 * 60,
     isRunning: false,
@@ -70,13 +73,19 @@ const FocusRoom = () => {
       if (!state) return;
       setParticipants(Array.isArray(state.participants) ? state.participants : []);
       if (state.timer) {
-        const elapsedSec = state.timer.isRunning
+        const nextIsBreak = Boolean(state.timer.isBreak);
+        const nextIsRunning = Boolean(state.timer.isRunning);
+        const elapsedSec = nextIsRunning
           ? Math.floor((Date.now() - (state.timer.updatedAt || Date.now())) / 1000)
           : 0;
+        const nextSecondsLeft = Math.max(0, (state.timer.secondsLeft ?? 25 * 60) - elapsedSec);
+        if (!nextIsBreak && !nextIsRunning && SPRINT_PRESETS.includes(nextSecondsLeft / 60)) {
+          setFocusMinutes(nextSecondsLeft / 60);
+        }
         setTimer({
-          secondsLeft: Math.max(0, (state.timer.secondsLeft ?? 25 * 60) - elapsedSec),
-          isRunning: Boolean(state.timer.isRunning),
-          isBreak: Boolean(state.timer.isBreak),
+          secondsLeft: nextSecondsLeft,
+          isRunning: nextIsRunning,
+          isBreak: nextIsBreak,
         });
       }
     });
@@ -100,15 +109,16 @@ const FocusRoom = () => {
         if (!prev.isRunning) return prev;
         if (prev.secondsLeft <= 1) {
           confetti({ particleCount: 85, spread: 70, origin: { y: 0.65 } });
+          const nextSeconds = prev.isBreak ? focusMinutes * 60 : 5 * 60;
           socketRef.current?.emit("focus:timer", {
             roomId,
-            secondsLeft: prev.isBreak ? 25 * 60 : 5 * 60,
+            secondsLeft: nextSeconds,
             isRunning: false,
             isBreak: !prev.isBreak,
           });
           socketRef.current?.emit("focus:celebrate", { roomId });
           return {
-            secondsLeft: prev.isBreak ? 25 * 60 : 5 * 60,
+            secondsLeft: nextSeconds,
             isRunning: false,
             isBreak: !prev.isBreak,
           };
@@ -117,11 +127,20 @@ const FocusRoom = () => {
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [timer.isRunning, roomId]);
+  }, [timer.isRunning, roomId, focusMinutes]);
 
   const emitTimer = (next) => {
     setTimer(next);
     socketRef.current?.emit("focus:timer", { roomId, ...next });
+  };
+
+  const handleSelectPreset = (mins) => {
+    setFocusMinutes(mins);
+    emitTimer({
+      secondsLeft: mins * 60,
+      isRunning: false,
+      isBreak: false,
+    });
   };
 
   const handleTaskChange = (title) => {
@@ -130,8 +149,8 @@ const FocusRoom = () => {
   };
 
   const activeTasks = allTasks.filter((t) => t.status !== "done");
-  const totalSec = timer.isBreak ? 5 * 60 : 25 * 60;
-  const pct = Math.min(100, Math.round(((totalSec - timer.secondsLeft) / totalSec) * 100));
+  const totalSec = timer.isBreak ? 5 * 60 : Math.max(focusMinutes * 60, timer.secondsLeft);
+  const pct = Math.min(100, Math.max(0, Math.round(((totalSec - timer.secondsLeft) / totalSec) * 100)));
 
   return (
     <div className="min-h-screen bg-[#f8f9fc] text-zinc-900 font-sans flex flex-col">
@@ -202,6 +221,29 @@ const FocusRoom = () => {
             />
           </div>
 
+          {!timer.isRunning && !timer.isBreak && (
+            <div className="flex items-center justify-center gap-1.5" role="group" aria-label="Sprint duration presets">
+              {SPRINT_PRESETS.map((mins) => {
+                const active = timer.secondsLeft === mins * 60;
+                return (
+                  <button
+                    key={mins}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleSelectPreset(mins)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-mono-code border transition ${
+                      active
+                        ? "bg-black text-white border-black"
+                        : "bg-zinc-50 hover:bg-zinc-100 text-zinc-700 border-zinc-200"
+                    }`}
+                  >
+                    {mins}m
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
@@ -221,7 +263,7 @@ const FocusRoom = () => {
               type="button"
               onClick={() =>
                 emitTimer({
-                  secondsLeft: timer.isBreak ? 5 * 60 : 25 * 60,
+                  secondsLeft: timer.isBreak ? 5 * 60 : focusMinutes * 60,
                   isRunning: false,
                   isBreak: timer.isBreak,
                 })
@@ -236,14 +278,14 @@ const FocusRoom = () => {
               type="button"
               onClick={() =>
                 emitTimer({
-                  secondsLeft: timer.isBreak ? 25 * 60 : 5 * 60,
+                  secondsLeft: timer.isBreak ? focusMinutes * 60 : 5 * 60,
                   isRunning: false,
                   isBreak: !timer.isBreak,
                 })
               }
               className="btn-tactile px-3.5 py-2.5 rounded-xl bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 text-xs font-mono-code"
             >
-              {timer.isBreak ? "Switch to Focus (25m)" : "Switch to Break (5m)"}
+              {timer.isBreak ? `Switch to Focus (${focusMinutes}m)` : "Switch to Break (5m)"}
             </button>
 
             <button
