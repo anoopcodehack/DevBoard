@@ -61,7 +61,21 @@ const Column = ({
   const [batchTag, setBatchTag] = useState("");
   const [tagging, setTagging] = useState(false);
   const [animate, setAnimate] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(`col_collapsed_${columnId}`) === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`col_collapsed_${columnId}`, String(collapsed));
+    } catch {
+      // Ignore storage errors (e.g. private browsing or quota limits)
+    }
+  }, [columnId, collapsed]);
 
   const [pinnedIds, setPinnedIds] = useState(() => {
     try {
