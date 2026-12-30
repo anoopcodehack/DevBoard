@@ -766,7 +766,14 @@ const CampusHub = () => {
                   <span>Copy Invite Link</span>
                 </button>
               </div>
+              <p className="mt-2 text-[11px] font-mono-code text-zinc-500 break-all">
+                Room URL:{" "}
+                <span className="text-zinc-800">
+                  {window.location.origin}/focus/{normalizedRoomSlug}
+                </span>
+              </p>
             </div>
+
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {ROOM_PRESETS.map((room) => (
