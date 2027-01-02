@@ -514,7 +514,10 @@ const Profile = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">Skills & Tech Stack</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-medium text-zinc-700">Skills &amp; Tech Stack</label>
+                    <span className="text-[11px] font-mono-code text-zinc-400">{form.skills.length}/20</span>
+                  </div>
                   <div className="flex gap-2 mb-2.5">
                     <input
                       type="text"
@@ -532,7 +535,8 @@ const Profile = () => {
                     <button
                       type="button"
                       onClick={handleAddSkill}
-                      className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-xs font-medium flex items-center gap-1"
+                      disabled={!skillInput.trim() || form.skills.includes(skillInput.trim()) || form.skills.length >= 20}
+                      className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-xs font-medium flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <PlusIcon className="w-3.5 h-3.5" />
                       <span>Add</span>
